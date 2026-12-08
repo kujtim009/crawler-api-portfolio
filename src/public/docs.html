@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Crawler API reference: requests, browser actions, sessions, proxies, workers and error handling.">
+<title>API documentation · Crawler API</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+:root{color-scheme:light;--ink:#17243a;--muted:#536178;--line:#dce3ec;--blue:#245fc7;--paper:#fff;--wash:#f5f7fb;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}html{scroll-padding-top:90px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--blue);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}button,input{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffb343;outline-offset:3px}.skip{position:fixed;top:-100px;left:16px;z-index:100;background:white;padding:10px}.skip:focus{top:10px}
+.topbar{height:68px;position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1280px)/2));gap:16px}.brand{font-size:18px;font-weight:750;letter-spacing:-.6px;color:var(--ink);text-decoration:none}.brand span{color:var(--blue)}.topbar-label{color:var(--muted);font-size:14px;border-left:1px solid var(--line);padding-left:20px;margin-left:20px}.dashboard-link{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:7px 14px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px;max-width:1280px;margin:auto;padding:36px 24px 80px}.sidebar{position:sticky;top:100px;align-self:start;max-height:calc(100vh - 124px);overflow:auto;padding:0 8px 12px 0}.sidebar label{display:block;font-size:12px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}.sidebar input{width:100%;border:1px solid #b6c2d3;border-radius:7px;padding:9px 10px;font-size:14px;background:var(--wash);color:var(--ink)}.search-status{min-height:24px;font-size:12px;color:var(--muted);margin:6px 0}.nav-links{display:flex;flex-direction:column;gap:2px}.nav-links a{padding:7px 10px;border-left:2px solid transparent;font-size:14px;line-height:1.4;color:var(--muted);text-decoration:none}.nav-links a:hover,.nav-links a[aria-current]{background:#edf3ff;border-color:var(--blue);color:#194d9d}.nav-toggle{display:none}.sidebar-note{font-size:12px;line-height:1.6;color:var(--muted);padding:16px 10px;border-top:1px solid var(--line);margin-top:20px}
+main{min-width:0;max-width:930px}h1{font-size:42px;line-height:1.15;letter-spacing:-1.4px;margin:0 0 18px}h2{font-size:27px;line-height:1.3;letter-spacing:-.5px;margin:0 0 20px}h3{font-size:19px;line-height:1.4;margin:30px 0 12px}h1,h2,h3{scroll-margin-top:90px}p{margin:0 0 18px;max-width:78ch}main>p:first-of-type{font-size:20px;color:var(--muted)}section{border-top:1px solid var(--line);padding-top:32px;margin-top:36px}strong{font-weight:650}ul,ol{padding-left:24px}li{margin-bottom:8px}code{font: .88em/1.6 var(--mono);overflow-wrap:anywhere;background:#edf1f7;padding:2px 5px;border-radius:4px;color:#17477e}pre{margin:0;padding:22px;overflow:auto;background:#111e33;color:#e3edff;font:13px/1.75 var(--mono);tab-size:2}pre code{background:none;color:inherit;padding:0;overflow-wrap:normal;font:inherit}.code-block{border-radius:9px;overflow:hidden;margin:20px 0 24px;border:1px solid #283850}.code-toolbar{background:#1b2b43;color:#b8c8df;display:flex;align-items:center;justify-content:space-between;padding:7px 14px;font-size:12px}.copy{background:transparent;color:#e3edff;border:1px solid #576980;border-radius:5px;padding:3px 10px;min-width:65px;font-size:12px}.copy:hover{background:#314767}.table-wrap{overflow:auto;margin:20px 0 24px;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px;line-height:1.65}th{font-size:12px;letter-spacing:.025em;color:#42536a;background:var(--wash);padding:12px 16px;border-bottom:1px solid var(--line)}td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}td:first-child{min-width:170px}table code{font-size:12px}blockquote{margin:20px 0;padding:16px 20px;border-left:3px solid var(--blue);background:var(--wash)}blockquote p:last-child{margin:0}.permalink{color:#7b8da6;text-decoration:none;margin-left:10px;font-weight:400;font-size:.7em}.empty{padding:24px;border:1px solid var(--line);background:var(--wash);border-radius:8px}[hidden]{display:none!important}.footer{font-size:13px;color:var(--muted);margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
+@media(max-width:900px){.layout{grid-template-columns:190px minmax(0,1fr);gap:28px}h1{font-size:34px}.topbar-label{display:none}}
+@media(max-width:680px){.topbar{height:60px;padding:0 16px}.brand{font-size:16px}.layout{display:block;padding:20px 16px 48px}.sidebar{position:static;max-height:none;padding:0;margin-bottom:28px}.nav-toggle{display:block;width:100%;text-align:left;background:var(--wash);color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:7px;margin-bottom:12px;font-weight:600}.nav-links{display:none;max-height:280px;overflow:auto}.nav-links.open{display:flex}.sidebar-note{display:none}h1{font-size:32px}h2{font-size:24px}body{font-size:15px}.table-wrap table{min-width:580px}pre{padding:16px;font-size:12px}.dashboard-link{padding:6px 10px}}
+@media print{.topbar,.sidebar,.copy,.skip,.permalink{display:none!important}.layout{display:block;padding:0}main{max-width:none}section[hidden]{display:block!important}pre{white-space:pre-wrap;background:#f3f4f6;color:#111}.table-wrap{overflow:visible}a{color:inherit}.code-toolbar{background:#eee;color:#111}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to API reference</a>
+<header class="topbar"><div><a class="brand" href="/docs">Crawler <span>API</span></a><span class="topbar-label">API reference</span></div><a class="dashboard-link" href="/dashboard">Open dashboard →</a></header>
+<div class="layout">
+<aside class="sidebar" aria-label="Documentation navigation">
+<label for="docs-search">Find in this reference</label><input id="docs-search" type="search" placeholder="Try session, 502, proxy…" autocomplete="off" aria-controls="content">
+<p class="search-status" id="search-status" role="status" aria-live="polite"></p>
+<button class="nav-toggle" aria-expanded="false" aria-controls="docs-nav">Browse sections ▾</button>
+<nav class="nav-links" id="docs-nav" aria-label="Sections"><a href="#quick-start">Quick start</a>
+<a href="#authentication">Authentication</a>
+<a href="#request-parameters">Request parameters</a>
+<a href="#strategies-and-proxies">Strategies and proxies</a>
+<a href="#examples">Examples</a>
+<a href="#responses">Responses</a>
+<a href="#page-actions">Page actions</a>
+<a href="#network-capture">Network capture</a>
+<a href="#sessions-and-idempotency">Sessions and idempotency</a>
+<a href="#caching">Caching</a>
+<a href="#errors-and-retry-decisions">Errors and retry decisions</a>
+<a href="#budgets-and-rate-limits">Budgets and rate limits</a>
+<a href="#health-and-workers">Health and workers</a>
+<a href="#dashboard-api">Dashboard API</a></nav>
+<div class="sidebar-note">API v1 · Local examples</div>
+</aside>
+<main id="content" tabindex="-1">
+<h1 id="crawler-api">Crawler API</h1>
+<p>One request can retrieve a document over HTTP or render it with a browser, run page actions and return the resulting HTML. The service runs locally or dispatches work to a PostgreSQL-backed worker queue.</p>
+<section aria-labelledby="quick-start" data-section="quick-start"><h2 id="quick-start">Quick start<a class="permalink" href="#quick-start" aria-label="Link to Quick start">#</a></h2>
+<p>Start the application using the repository README. Set <code>CRAWLER_API_KEY</code> in your shell to one of the keys configured in the server&#39;s <code>API_KEYS</code>. This example requests the Example Domain page over HTTP.</p>
+<div class="code-block"><div class="code-toolbar"><span>bash</span><button type="button" class="copy" aria-label="Copy code example">Copy</button></div><pre tabindex="0"><code data-language="bash">curl --silent --show-error http://localhost:3000/v1/fetch/html \
+  --header &quot;X-API-Key: ${CRAWLER_API_KEY}&quot; \
+  --header &#39;Content-Type: application/json&#39; \
+  --data &#39;{&quot;url&quot;:&quot;https://example.com/&quot;,&quot;strategy&quot;:&quot;http_fetch&quot;}&#39;</code></pre></div>
+<p>The returned object contains <code>html</code>, the target&#39;s <code>status_code</code>, and the strategy used. Open <code>/dashboard</code> to use the <strong>Try It</strong> request editor. The same reference is served at <code>/docs</code>.</p>
+</section>
+<section aria-labelledby="authentication" data-section="authentication"><h2 id="authentication">Authentication<a class="permalink" href="#authentication" aria-label="Link to Authentication">#</a></h2>
+<p>Clients authenticate to the fetch endpoint with the <code>X-API-Key</code> header. The <code>headers</code> field inside the JSON body belongs to the target request. Keep credentials out of URLs and source control. Operators sign in separately at <code>/login</code> to access dashboard data and controls.</p>
+</section>
+<section aria-labelledby="request-parameters" data-section="request-parameters"><h2 id="request-parameters">Request parameters<a class="permalink" href="#request-parameters" aria-label="Link to Request parameters">#</a></h2>
+<p>Send a JSON object to <strong>POST <code>/v1/fetch/html</code></strong>. Nested fields below use dot notation.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable reference table"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>url</code></td>
+<td>Required absolute HTTPS target. The URL validator checks DNS and rejects private or reserved destinations.</td>
+</tr>
+<tr>
+<td><code>method</code>, <code>body</code>, <code>headers</code></td>
+<td>Target method defaults to GET. HEAD, POST, PUT, PATCH and DELETE are available. POST, PUT and PATCH can carry a string body. Use a JSON string for a target JSON API.</td>
+</tr>
+<tr>
+<td><code>strategy</code></td>
+<td>Select one strategy by name. Omit it to let the server choose.</td>
+</tr>
+<tr>
+<td><code>render.mode</code></td>
+<td><code>auto</code>, <code>always</code> or <code>never</code>. Use <code>always</code> when the result depends on JavaScript.</td>
+</tr>
+<tr>
+<td><code>render.headful</code></td>
+<td>Set to <code>true</code> to show the browser window. The worker executing the request needs a display.</td>
+</tr>
+<tr>
+<td><code>render.max_wait_ms</code></td>
+<td>Browser attempt timeout between 1,000 and 120,000 ms, subject to the remaining request budget.</td>
+</tr>
+<tr>
+<td><code>render.wait_for_selector</code></td>
+<td>CSS selector for expected content to wait for before capture. Use a selector specific to the result.</td>
+</tr>
+<tr>
+<td><code>render.capture_network</code></td>
+<td>Include bounded XHR and fetch response metadata in the result.</td>
+</tr>
+<tr>
+<td><code>actions</code>, <code>actions_strict</code></td>
+<td>Ordered browser steps, up to 20. Strict mode defaults to true and stops after a failed step.</td>
+</tr>
+<tr>
+<td><code>actions_replay_safe</code></td>
+<td>Opt in to repeating a fresh read-only search across eligible strategies. Requires GET, strict actions, a final result selector and no session or body.</td>
+</tr>
+<tr>
+<td><code>budgets.max_total_latency_ms</code></td>
+<td>Total time budget in milliseconds, from 1 to 1,800,000. Includes queueing when distributed execution is enabled.</td>
+</tr>
+<tr>
+<td><code>budgets.max_cost_tier</code></td>
+<td>Limits automatic strategy selection to <code>low</code>, <code>medium</code> or <code>high</code>.</td>
+</tr>
+<tr>
+<td><code>session_id</code>, <code>idempotency_key</code></td>
+<td>Resume saved session state, or coalesce identical in-flight requests, respectively.</td>
+</tr>
+<tr>
+<td><code>cache.enabled</code>, <code>cache.max_age_s</code></td>
+<td>Set <code>enabled</code> to false to request fresh content. Maximum acceptable age is 0 to 1,209,600 seconds.</td>
+</tr>
+<tr>
+<td><code>policy.max_redirects</code>, <code>policy.max_response_bytes</code></td>
+<td>Bounds for the HTTP client.</td>
+</tr>
+<tr>
+<td><code>policy.require_owner_permission_on_challenge</code></td>
+<td>Request a distinct policy-block error when security verification is detected.</td>
+</tr>
+</tbody></table>
+</div></section>
+<section aria-labelledby="strategies-and-proxies" data-section="strategies-and-proxies"><h2 id="strategies-and-proxies">Strategies and proxies<a class="permalink" href="#strategies-and-proxies" aria-label="Link to Strategies and proxies">#</a></h2>
+<p>An explicit strategy runs only that strategy. Proxy variants require a configured route on the executing machine. A browser with a visible window uses the same strategy name with <code>render.headful: true</code>.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable reference table"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Transport</th>
+<th>Route</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>http_fetch</code></td>
+<td>HTTP client</td>
+<td>Direct</td>
+</tr>
+<tr>
+<td><code>http_fetch_dc_proxy</code></td>
+<td>HTTP client</td>
+<td>Datacenter</td>
+</tr>
+<tr>
+<td><code>playwright_chromium</code></td>
+<td>Chromium</td>
+<td>Direct</td>
+</tr>
+<tr>
+<td><code>playwright_chromium_dc_proxy</code></td>
+<td>Chromium</td>
+<td>Datacenter</td>
+</tr>
+<tr>
+<td><code>playwright_chromium_res_proxy</code></td>
+<td>Chromium</td>
+<td>Residential</td>
+</tr>
+<tr>
+<td><code>playwright_firefox</code></td>
+<td>Firefox</td>
+<td>Direct</td>
+</tr>
+<tr>
+<td><code>playwright_firefox_res_proxy</code></td>
+<td>Firefox</td>
+<td>Residential</td>
+</tr>
+</tbody></table>
+</div></section>
+<section aria-labelledby="examples" data-section="examples"><h2 id="examples">Examples<a class="permalink" href="#examples" aria-label="Link to Examples">#</a></h2>
+<p><strong>Render a page and wait for its heading.</strong></p>
+<div class="code-block"><div class="code-toolbar"><span>json</span><button type="button" class="copy" aria-label="Copy code example">Copy</button></div><pre tabindex="0"><code data-language="json">{
+  &quot;url&quot;: &quot;https://example.com/&quot;,
+  &quot;strategy&quot;: &quot;playwright_chromium&quot;,
+  &quot;render&quot;: { &quot;mode&quot;: &quot;always&quot;, &quot;wait_for_selector&quot;: &quot;h1&quot; },
+  &quot;cache&quot;: { &quot;enabled&quot;: false }
+}</code></pre></div>
+<p><strong>Read just the target headers.</strong></p>
+<div class="code-block"><div class="code-toolbar"><span>json</span><button type="button" class="copy" aria-label="Copy code example">Copy</button></div><pre tabindex="0"><code data-language="json">{
+  &quot;url&quot;: &quot;https://example.com/&quot;,
+  &quot;strategy&quot;: &quot;http_fetch&quot;,
+  &quot;method&quot;: &quot;HEAD&quot;
+}</code></pre></div>
+<p><strong>Run ordered actions.</strong> Replace this illustrative catalog URL and its selectors with those of a site you control or have permission to access. Wait for a record-specific selector so that the old page or an empty table cannot satisfy the check.</p>
+<div class="code-block"><div class="code-toolbar"><span>json</span><button type="button" class="copy" aria-label="Copy code example">Copy</button></div><pre tabindex="0"><code data-language="json">{
+  &quot;url&quot;: &quot;https://catalog.example/search&quot;,
+  &quot;strategy&quot;: &quot;playwright_firefox&quot;,
+  &quot;render&quot;: { &quot;mode&quot;: &quot;always&quot;, &quot;wait_for_selector&quot;: &quot;[data-result-id]&quot;, &quot;max_wait_ms&quot;: 15000 },
+  &quot;actions&quot;: [
+    { &quot;type&quot;: &quot;fill&quot;, &quot;selector&quot;: &quot;[name=q]&quot;, &quot;value&quot;: &quot;paper&quot; },
+    { &quot;type&quot;: &quot;click&quot;, &quot;selector&quot;: &quot;button[type=submit]&quot; }
+  ],
+  &quot;actions_strict&quot;: true
+}</code></pre></div>
+<p><strong>Send JSON to a target API.</strong> The catalog URL is illustrative. Set the target&#39;s content type inside <code>headers</code>.</p>
+<div class="code-block"><div class="code-toolbar"><span>json</span><button type="button" class="copy" aria-label="Copy code example">Copy</button></div><pre tabindex="0"><code data-language="json">{
+  &quot;url&quot;: &quot;https://catalog.example/api/search&quot;,
+  &quot;method&quot;: &quot;POST&quot;,
+  &quot;strategy&quot;: &quot;http_fetch&quot;,
+  &quot;headers&quot;: { &quot;Content-Type&quot;: &quot;application/json&quot; },
+  &quot;body&quot;: &quot;{\&quot;query\&quot;:\&quot;paper\&quot;,\&quot;page\&quot;:2}&quot;,
+  &quot;cache&quot;: { &quot;enabled&quot;: false }
+}</code></pre></div>
+</section>
+<section aria-labelledby="responses" data-section="responses"><h2 id="responses">Responses<a class="permalink" href="#responses" aria-label="Link to Responses">#</a></h2>
+<p>The HTTP status of the crawler response describes the retrieval operation. Inspect the target&#39;s <code>status_code</code>, <code>final_url</code>, <code>response_headers</code> and <code>html</code> for the fetched document. The <code>retrieval</code> object shows the strategy, engine when rendered, proxy type, attempts and timings. When present, <code>actions_result.steps</code> records the outcome of each action. Verify expected record identifiers and page numbers in the returned content.</p>
+<p>Save the JSON <code>trace_id</code> or the <code>X-FGX-Trace-Id</code> response header to look up a request. Early validation errors can contain just an <code>error</code> object. If a gateway returns HTML or the connection closes before a body arrives, retain the caller&#39;s status, elapsed time, and any trace header for comparison with server logs.</p>
+</section>
+<section aria-labelledby="page-actions" data-section="page-actions"><h2 id="page-actions">Page actions<a class="permalink" href="#page-actions" aria-label="Link to Page actions">#</a></h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable reference table"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Inputs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>click</code></td>
+<td><code>selector</code> and optional <code>timeout_ms</code>, <code>ignore_if_not_visible</code></td>
+</tr>
+<tr>
+<td><code>fill</code></td>
+<td><code>selector</code>, <code>value</code> and optional <code>clear</code>, <code>delay_ms</code>, <code>timeout_ms</code></td>
+</tr>
+<tr>
+<td><code>select</code></td>
+<td><code>selector</code>, option <code>value</code> and optional <code>timeout_ms</code></td>
+</tr>
+<tr>
+<td><code>wait_for_selector</code></td>
+<td><code>selector</code>, optional <code>state</code> of <code>visible</code> or <code>hidden</code>, and optional <code>timeout_ms</code></td>
+</tr>
+<tr>
+<td><code>wait</code></td>
+<td><code>duration_ms</code></td>
+</tr>
+<tr>
+<td><code>press_key</code></td>
+<td><code>key</code> and optional <code>selector</code></td>
+</tr>
+<tr>
+<td><code>scroll</code></td>
+<td>Optional <code>direction</code>, <code>amount_px</code>, <code>selector</code></td>
+</tr>
+<tr>
+<td><code>evaluate</code></td>
+<td><code>script</code> to execute in the page context</td>
+</tr>
+<tr>
+<td><code>wait_for_navigation</code></td>
+<td>Optional <code>timeout_ms</code></td>
+</tr>
+</tbody></table>
+</div><p>Actions other than <code>wait</code> accept <code>delay_after_ms</code>. Prefer an observable result selector over a fixed sleep. Before retrying a form submission, check whether the target already accepted it.</p>
+</section>
+<section aria-labelledby="network-capture" data-section="network-capture"><h2 id="network-capture">Network capture<a class="permalink" href="#network-capture" aria-label="Link to Network capture">#</a></h2>
+<p>With <code>render.capture_network</code> enabled, <code>network_captures</code> can include the URL, method, status, MIME type, and body of page-initiated fetch or XHR responses. The capture limits are 50 entries, 512 KiB per eligible body and 5 MiB of bodies in total. Treat resulting cookies, request URLs and response bodies as application data when exporting a response.</p>
+</section>
+<section aria-labelledby="sessions-and-idempotency" data-section="sessions-and-idempotency"><h2 id="sessions-and-idempotency">Sessions and idempotency<a class="permalink" href="#sessions-and-idempotency" aria-label="Link to Sessions and idempotency">#</a></h2>
+<p>Reuse a <code>session_id</code> under the same API key to carry saved cookies between requests. Each new browser request navigates to the supplied URL. Client-side JavaScript state from the previous document has to be recreated by the page or by actions.</p>
+<p>Clients can attach an <code>idempotency_key</code> to identical requests to share in-flight work. A completed request does not provide a durable guarantee against replaying a write.</p>
+</section>
+<section aria-labelledby="caching" data-section="caching"><h2 id="caching">Caching<a class="permalink" href="#caching" aria-label="Link to Caching">#</a></h2>
+<p>Eligible requests can reuse cached responses. The response&#39;s <code>cache</code> object reports a hit or miss when available. For live actions, pagination debugging or an external freshness check, set <code>cache.enabled</code> to false.</p>
+</section>
+<section aria-labelledby="errors-and-retry-decisions" data-section="errors-and-retry-decisions"><h2 id="errors-and-retry-decisions">Errors and retry decisions<a class="permalink" href="#errors-and-retry-decisions" aria-label="Link to Errors and retry decisions">#</a></h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable reference table"><table>
+<thead>
+<tr>
+<th>Error code</th>
+<th>Next step</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>INVALID_REQUEST</code>, <code>INVALID_URL</code>, <code>METHOD_NOT_ALLOWED</code>, <code>UNSUPPORTED_MEDIA_TYPE</code>, <code>PAYLOAD_TOO_LARGE</code></td>
+<td>Correct the request body, URL, method, media type or request size.</td>
+</tr>
+<tr>
+<td><code>AUTH_REQUIRED</code></td>
+<td>Check the outer API key.</td>
+</tr>
+<tr>
+<td><code>SSRF_BLOCKED</code></td>
+<td>The URL or resolved destination violates the network safety policy.</td>
+</tr>
+<tr>
+<td><code>DNS_RESOLUTION_FAILED</code></td>
+<td>The server could not resolve a usable address. Check the hostname and resolver.</td>
+</tr>
+<tr>
+<td><code>CHALLENGE_DETECTED</code>, <code>CHALLENGE_DETECTED_POLICY_BLOCK</code></td>
+<td>The site requires verification. The crawler reports the block. Consult the site operator about an approved access method.</td>
+</tr>
+<tr>
+<td><code>RATE_LIMITED_RETRY_SCHEDULED</code>, <code>QUOTA_EXCEEDED</code>, <code>SERVER_BUSY</code></td>
+<td>Respect the cooldown or queue retry delay. Inspect <code>Retry-After</code> when supplied.</td>
+</tr>
+<tr>
+<td><code>TIMEOUT</code>, <code>FAILED_WITHIN_BUDGET</code>, <code>CIRCUIT_OPEN</code></td>
+<td>Inspect elapsed time, attempts and action results. Apply bounded retries to safe reads.</td>
+</tr>
+<tr>
+<td><code>ACCESS_DENIED</code></td>
+<td>Inspect the reported target or proxy rejection.</td>
+</tr>
+<tr>
+<td><code>NOT_FOUND</code>, <code>INTERNAL_ERROR</code></td>
+<td>Check the route or use the trace identifier to investigate server logs.</td>
+</tr>
+</tbody></table>
+</div></section>
+<section aria-labelledby="budgets-and-rate-limits" data-section="budgets-and-rate-limits"><h2 id="budgets-and-rate-limits">Budgets and rate limits<a class="permalink" href="#budgets-and-rate-limits" aria-label="Link to Budgets and rate limits">#</a></h2>
+<p>The request budget covers the whole operation. Browser startup, action waits, queue admission and network reads compete for that time. Keep caller and gateway timeouts in mind when choosing a budget. In distributed mode a busy queue can return HTTP 429 with <code>SERVER_BUSY</code> and <code>Retry-After</code>, allowing a caller to retry an eligible request later.</p>
+</section>
+<section aria-labelledby="health-and-workers" data-section="health-and-workers"><h2 id="health-and-workers">Health and workers<a class="permalink" href="#health-and-workers" aria-label="Link to Health and workers">#</a></h2>
+<p><code>GET /health</code> reports the database connection, local or distributed execution, in-flight work, queue size and worker readiness. HTTP 503 indicates degraded readiness. The <strong>Workers</strong> view groups worker processes by host and displays heartbeat, active job and desired state.</p>
+</section>
+<section aria-labelledby="dashboard-api" data-section="dashboard-api"><h2 id="dashboard-api">Dashboard API<a class="permalink" href="#dashboard-api" aria-label="Link to Dashboard API">#</a></h2>
+<p>Sign in at <code>/login</code> and open <code>/dashboard</code>. <strong>Try It</strong> accepts form fields, editable JSON and browser cURL imports. Drag action rows or use their keyboard controls to change the sequence, then inspect the generated JSON before fetching. A cURL import is parsed locally in the browser. Review its headers, cookies and body before sending the request.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable reference table"><table>
+<thead>
+<tr>
+<th>Operator route</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /api/dashboard/stats</code>, <code>GET /api/dashboard/logs</code></td>
+<td>System summary and recent request outcomes</td>
+</tr>
+<tr>
+<td><code>GET /api/dashboard/domains</code>, <code>GET /api/dashboard/domains/:domain</code>, <code>GET /api/dashboard/domain-stats</code></td>
+<td>Domain reports and strategy history</td>
+</tr>
+<tr>
+<td><code>DELETE /api/dashboard/domains/:domain/intel</code></td>
+<td>Clear a domain&#39;s learned strategy history</td>
+</tr>
+<tr>
+<td><code>GET /api/dashboard/workers</code>, <code>PUT /api/dashboard/workers/:id</code></td>
+<td>Inspect workers or set their desired state to <code>running</code>, <code>paused</code> or <code>draining</code></td>
+</tr>
+<tr>
+<td><code>GET /api/dashboard/config</code>, <code>PUT /api/dashboard/config</code></td>
+<td>Read or update dashboard-configurable settings</td>
+</tr>
+</tbody></table>
+</div></section>
+<p class="empty" id="no-results" hidden>No matching sections. Try a field name such as “session_id”, or clear the search.</p>
+<footer class="footer">Generated from API.md.</footer>
+</main>
+</div>
+<script>
+const search=document.querySelector('#docs-search');
+const sections=[...document.querySelectorAll('main section')];
+const links=[...document.querySelectorAll('#docs-nav a')];
+function filter(){const q=search.value.trim().toLowerCase();let count=0;sections.forEach((section,i)=>{const match=!q||section.textContent.toLowerCase().includes(q);section.hidden=!match;links[i].hidden=!match;if(match)count++});document.querySelector('#search-status').textContent=q?`${count} matching section${count===1?'':'s'}`:'';document.querySelector('#no-results').hidden=count>0}
+search.addEventListener('input',filter);search.addEventListener('keydown',e=>{if(e.key==='Escape'){search.value='';filter()}});
+const toggle=document.querySelector('.nav-toggle');toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));document.querySelector('#docs-nav').classList.toggle('open',open)});
+const aliases={'docs-overview':'quick-start','docs-auth':'authentication','docs-fetch':'request-parameters','docs-fetch-params':'request-parameters','docs-fetch-response':'responses','docs-fetch-examples':'examples','docs-health':'health-and-workers','docs-errors':'errors-and-retry-decisions','docs-rate-limits':'budgets-and-rate-limits','docs-sessions':'sessions-and-idempotency','docs-strategies':'strategies-and-proxies','docs-dashboard-api':'dashboard-api'};
+function followHash(){let id;try{id=decodeURIComponent(location.hash.slice(1))}catch{return}const target=document.getElementById(aliases[id]||id);if(target){const section=target.closest('section');if(section?.hidden){search.value='';filter()}if(aliases[id]){history.replaceState(null,'','#'+aliases[id]);target.scrollIntoView()}links.forEach(a=>{if(a.hash==='#'+(section?.id||target.id))a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})}}
+window.addEventListener('hashchange',followHash);followHash();
+links.forEach(a=>a.addEventListener('click',()=>{toggle.setAttribute('aria-expanded','false');document.querySelector('#docs-nav').classList.remove('open')}));
+document.querySelectorAll('.copy').forEach(button=>button.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(button.closest('.code-block').querySelector('code').textContent);button.textContent='Copied';button.setAttribute('aria-label','Code copied');}catch{button.textContent='Select code';const range=document.createRange();range.selectNodeContents(button.closest('.code-block').querySelector('code'));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range)}setTimeout(()=>{button.textContent='Copy';button.setAttribute('aria-label','Copy code example')},2000)}));
+</script>
+</body>
+</html>

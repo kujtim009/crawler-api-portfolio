@@ -1,0 +1,50 @@
+{
+  "name": "crawler-api-portfolio",
+  "version": "1.0.0",
+  "description": "HTTP and browser retrieval API with explicit request budgets, page actions, a distributed worker queue and an interactive dashboard.",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "npm run docs:build && tsc && node -e \"const fs=require('fs');fs.cpSync('src/public','dist/public',{recursive:true})\"",
+    "copy-public": "node -e \"const fs=require('fs');fs.cpSync('src/public','dist/public',{recursive:true})\"",
+    "start": "node dist/index.js",
+    "worker": "node dist/worker.js",
+    "dev": "nodemon --exec ts-node src/index.ts",
+    "test": "jest --runInBand",
+    "generate-key": "ts-node src/utils/generate-key.ts",
+    "docs:build": "node scripts/build-docs.cjs",
+    "docs:check": "node scripts/build-docs.cjs --check",
+    "docs:test": "npm run docs:check && node scripts/test-docs.cjs",
+    "test:browser": "jest --runInBand tests/playwright-actions.test.ts tests/browser-retrieval.test.ts"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "compression": "1.8.2",
+    "cors": "^2.8.6",
+    "dotenv": "17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "8.7.0",
+    "helmet": "8.3.0",
+    "pg": "8.23.0",
+    "playwright": "1.63.0",
+    "winston": "^3.19.0"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.13.6",
+    "@types/pg": "^8.16.0",
+    "jest": "^30.2.0",
+    "marked": "18.1.0",
+    "nodemon": "^3.1.14",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "private": true
+}

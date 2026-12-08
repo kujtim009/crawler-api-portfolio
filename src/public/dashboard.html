@@ -1,0 +1,2906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crawler API - Operator Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #09090b;
+      --bg-card: #121217;
+      --bg-card-hover: #1c1c24;
+      --border: #272730;
+      --text: #ecedee;
+      --text-dim: #9496a1;
+      --accent: #6366f1;
+      --accent-light: #818cf8;
+      --accent-dim: rgba(99, 102, 241, 0.15);
+      --success: #10b981;
+      --success-dim: rgba(16, 185, 129, 0.15);
+      --warning: #f59e0b;
+      --warning-dim: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.15);
+      --info: #3b82f6;
+      --info-dim: rgba(59, 130, 246, 0.15);
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', monospace;
+      --radius: 8px;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      font-size: 14px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+    .header {
+      background: rgba(18, 18, 23, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 16px; }
+
+    .brand {
+      display: flex; flex-direction: column; line-height: 1.1;
+    }
+    .brand-name {
+      font-family: var(--font);
+      font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .brand-name .brand-x { color: #3b82f6; }
+    .brand-sub {
+      font-family: var(--font);
+      font-size: 8.5px; font-weight: 600;
+      letter-spacing: 0.32em; text-transform: uppercase;
+      color: #52525b; margin-top: 2px;
+    }
+
+    .header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.025em; }
+    .header h1 span { color: var(--text-dim); font-weight: 500; margin-left: 8px; font-size: 14px; }
+
+    .status-badge {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 20px;
+      font-size: 13px; font-weight: 600;
+      transition: all 0.2s; border: 1px solid transparent;
+    }
+    .status-badge.online { background: var(--success-dim); color: var(--success); border-color: rgba(16, 185, 129, 0.2); }
+
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: currentColor; box-shadow: 0 0 8px currentColor;
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.9); } }
+
+    .tabs {
+      display: flex; gap: 24px;
+      background: var(--bg-card); border-bottom: 1px solid var(--border);
+      padding: 0 32px; overflow-x: auto;
+    }
+
+    .tab {
+      padding: 16px 4px; cursor: pointer; position: relative;
+      color: var(--text-dim); font-size: 14px; font-weight: 500;
+      transition: color 0.2s; white-space: nowrap;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent-light); font-weight: 600; }
+    .tab.active::after {
+      content: ''; position: absolute; bottom: -1px; left: 0;
+      width: 100%; height: 2px; background: var(--accent);
+      border-radius: 2px 2px 0 0; box-shadow: 0 -2px 10px var(--accent);
+    }
+
+    .main { padding: 32px; max-width: 1400px; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px; margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative; overflow: hidden;
+    }
+    .stat-card:hover {
+      border-color: var(--accent); transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.03));
+      pointer-events: none;
+    }
+
+    .stat-label {
+      font-size: 13px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--text-dim); margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .stat-value {
+      font-size: 32px; font-weight: 800; font-family: var(--mono);
+      line-height: 1; letter-spacing: -0.02em; color: var(--text);
+    }
+    .stat-value.stat-value-sm { font-size: 20px; font-weight: 700; }
+    .stat-value.success { color: var(--success); }
+    .stat-value.danger { color: var(--danger); }
+    .stat-value.warning { color: var(--warning); }
+    .stat-value.info { color: var(--info); }
+    .stat-sub { font-size: 13px; color: var(--text-dim); margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+
+    .section {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 32px;
+      overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+    .section-header {
+      padding: 20px 24px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255, 255, 255, 0.01);
+    }
+    .section-title { font-size: 16px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      text-align: left; padding: 16px 24px; color: var(--text-dim);
+      font-weight: 600; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 0.05em; background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td {
+      padding: 16px 24px; border-bottom: 1px solid var(--border);
+      white-space: nowrap; transition: background 0.15s;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-card-hover); }
+
+    .badge {
+      display: inline-flex; align-items: center; padding: 4px 10px;
+      border-radius: 6px; font-size: 12px; font-weight: 600;
+      font-family: var(--mono); line-height: 1;
+    }
+    .badge-success { background: var(--success-dim); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.2); }
+    .badge-danger { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2); }
+    .badge-warning { background: var(--warning-dim); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.2); }
+    .badge-info { background: var(--info-dim); color: var(--info); border: 1px solid rgba(59, 130, 246, 0.2); }
+    .badge-neutral { background: rgba(255, 255, 255, 0.05); color: var(--text-dim); border: 1px solid var(--border); }
+
+    .url-column, .url-column-cell { min-width: 420px; width: 38vw; max-width: 640px; }
+    .url-cell {
+      display: flex; align-items: center; gap: 8px;
+      min-width: 0; width: 100%; max-width: 640px;
+      font-family: var(--mono); font-size: 13px; color: var(--accent-light);
+    }
+    .url-text {
+      flex: 1 1 auto; min-width: 0; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap;
+    }
+    .copy-url-btn {
+      flex: 0 0 28px; width: 28px; height: 28px;
+      display: inline-flex; align-items: center; justify-content: center;
+      position: relative; background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border); border-radius: 6px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .copy-url-btn::before, .copy-url-btn::after {
+      content: ''; position: absolute; width: 10px; height: 12px;
+      border: 1.5px solid currentColor; border-radius: 2px;
+      color: var(--text-dim); background: var(--bg-card);
+    }
+    .copy-url-btn::before { transform: translate(2px, -2px); opacity: 0.55; }
+    .copy-url-btn::after { transform: translate(-2px, 2px); }
+    .copy-url-btn:hover { border-color: var(--accent); background: var(--accent-dim); }
+    .copy-url-btn:hover::before, .copy-url-btn:hover::after { color: var(--accent-light); }
+    .copy-url-btn.copied { border-color: var(--success); background: var(--success-dim); }
+    .copy-url-btn.copied::before, .copy-url-btn.copied::after { color: var(--success); }
+    .mono { font-family: var(--mono); font-size: 13px; }
+
+    /* Keep the outcome visible while inspecting wide request records. */
+    .log-table { border-collapse: separate; border-spacing: 0; }
+    .log-table th, .log-table td { padding: 12px 14px; vertical-align: top; }
+    .log-table .log-time { min-width: 120px; width: 120px; max-width: 120px; }
+    .log-table .log-status { min-width: 132px; width: 132px; max-width: 132px; }
+    .log-table .log-time, .log-table .log-status {
+      position: sticky; left: 0; z-index: 1; background: var(--bg-card);
+    }
+    .log-table .log-status { left: 120px; border-right: 1px solid var(--border); }
+    .log-table tr:hover .log-time, .log-table tr:hover .log-status { background: var(--bg-card-hover); }
+    .log-table .url-column, .log-table .url-column-cell { min-width: 280px; width: 32vw; max-width: 440px; }
+    .log-table .url-cell { width: clamp(252px, 29vw, 412px); }
+    .log-table .log-failed .log-time { box-shadow: inset 3px 0 var(--danger); }
+    .log-error { margin-top: 6px; width: clamp(252px, 29vw, 412px); color: var(--danger); white-space: normal; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; }
+    .log-error summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .log-error[open] summary { white-space: normal; }
+    .log-error p { margin: 6px 0 0; }
+    .log-trace { display: flex; align-items: center; gap: 8px; }
+    .log-empty { text-align: center; color: var(--text-dim); padding: 32px !important; }
+
+    .empty-state {
+      text-align: center; padding: 80px 24px; color: var(--text-dim);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; filter: grayscale(100%); }
+
+    .refresh-info {
+      display: flex; align-items: center; gap: 12px; font-size: 13px;
+      color: var(--text-dim); background: rgba(255, 255, 255, 0.03);
+      padding: 4px 8px 4px 12px; border-radius: 6px; border: 1px solid var(--border);
+    }
+    .refresh-info select {
+      background: transparent; color: var(--text); border: none;
+      font-size: 13px; font-weight: 600; cursor: pointer; outline: none;
+    }
+
+    /* Try Panel */
+    .try-panel { padding: 24px; }
+    .try-form { display: flex; gap: 12px; margin-bottom: 24px; }
+    .try-input {
+      flex: 1; padding: 12px 16px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text); font-family: var(--mono); font-size: 14px;
+      outline: none; transition: all 0.2s;
+    }
+    .try-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+    .try-btn {
+      padding: 0 24px; background: var(--accent); color: white;
+      border: none; border-radius: var(--radius); font-weight: 600;
+      cursor: pointer; font-size: 14px; transition: all 0.2s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .try-btn:hover { background: var(--accent-light); transform: translateY(-1px); }
+    .try-btn:active { transform: translateY(0); }
+    .try-btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+    .try-options {
+      display: flex; gap: 24px; margin-bottom: 24px; flex-wrap: wrap;
+      padding: 16px; background: rgba(255, 255, 255, 0.02);
+      border-radius: var(--radius); border: 1px solid var(--border);
+    }
+    .try-options label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); cursor: pointer; user-select: none; }
+    .try-options input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+    .try-result {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+      font-family: var(--mono); font-size: 13px; max-height: 600px;
+      overflow: auto; white-space: pre-wrap; word-break: break-all;
+      color: var(--text); line-height: 1.6;
+    }
+    .key { color: var(--accent-light); }
+    .string { color: var(--success); }
+    .number { color: var(--warning); }
+    .boolean { color: var(--danger); }
+    .null { color: var(--text-dim); }
+    .try-result-tab { cursor: pointer; }
+
+    /* Actions Builder */
+    .actions-section {
+      margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px;
+    }
+    .actions-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+    }
+    .actions-toggle {
+      display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;
+      font-size: 14px; font-weight: 600; color: var(--text); background: none; border: none; padding: 0;
+    }
+    .actions-toggle:hover { color: var(--accent-light); }
+    .actions-toggle .chevron {
+      display: inline-block; transition: transform 0.2s; font-size: 10px; color: var(--text-dim);
+    }
+    .actions-toggle.open .chevron { transform: rotate(180deg); }
+    .actions-count {
+      background: var(--accent-dim); color: var(--accent-light); font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 10px; min-width: 20px; text-align: center;
+    }
+    .actions-controls {
+      display: flex; gap: 10px; align-items: center;
+    }
+    .actions-controls { flex-wrap: wrap; }
+    #expectedResultSelector { width: 230px; max-width: 100%; padding: 6px; }
+    .actions-controls label {
+      font-size: 12px; color: var(--text-dim); display: flex; align-items: center; gap: 5px; cursor: pointer;
+    }
+    .actions-controls input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; }
+    .actions-body { display: none; }
+    .actions-body.open { display: block; }
+    .actions-list { display: flex; flex-direction: column; gap: 8px; }
+    .action-row {
+      display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      transition: border-color 0.2s; position: relative;
+    }
+    .action-move-btn, .action-drag-handle { background: var(--bg-card); color: var(--text-dim); border: 1px solid var(--border); border-radius: 4px; padding: 4px 7px; flex-shrink: 0; }
+    .action-move-btn { cursor: pointer; }
+    .action-drag-handle { cursor: grab; touch-action: none; user-select: none; }
+    .action-move-btn:disabled, .action-drag-handle:disabled { opacity: .35; cursor: default; }
+    .action-row.dragging { opacity: .45; }
+    .action-row.drop-before { border-top: 3px solid var(--accent); }
+    .action-row.drop-after { border-bottom: 3px solid var(--accent); }
+    .action-row-header { flex-wrap: wrap; }
+    .action-row:hover { border-color: rgba(99, 102, 241, 0.3); }
+    .action-row-header {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .action-step-num {
+      font-size: 11px; font-weight: 700; color: var(--accent-light); background: var(--accent-dim);
+      width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+      border-radius: 6px; flex-shrink: 0;
+    }
+    .action-type-select {
+      padding: 6px 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--accent-light); font-family: var(--mono); font-size: 12px; font-weight: 600;
+      cursor: pointer; outline: none; min-width: 160px;
+    }
+    .action-type-select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+    .action-type-desc {
+      font-size: 11px; color: var(--text-dim); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .action-remove-btn {
+      background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 16px;
+      padding: 2px 6px; border-radius: 4px; transition: all 0.15s; flex-shrink: 0;
+    }
+    .action-remove-btn:hover { color: var(--danger); background: var(--danger-dim); }
+    .action-fields {
+      display: flex; gap: 8px; flex-wrap: wrap; padding-left: 34px;
+    }
+    .action-field {
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .action-field.flex-1 { flex: 1; min-width: 140px; }
+    .action-field.w-sm { width: 100px; }
+    .action-field label {
+      font-size: 10px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .action-field label .req { color: var(--danger); }
+    .action-field input, .action-field select, .action-field textarea {
+      padding: 6px 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 5px;
+      color: var(--text); font-family: var(--mono); font-size: 12px; outline: none; transition: border-color 0.2s;
+    }
+    .action-field input:focus, .action-field select:focus, .action-field textarea:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim);
+    }
+    .action-field textarea { resize: vertical; min-height: 32px; }
+    .action-field-check {
+      display: flex; align-items: center; gap: 6px; padding-top: 18px;
+    }
+    .action-field-check label {
+      font-size: 12px; color: var(--text-dim); text-transform: none; letter-spacing: 0; cursor: pointer;
+    }
+    .add-action-btn {
+      width: 100%; padding: 10px; margin-top: 10px; background: transparent;
+      border: 1px dashed var(--border); border-radius: 8px; color: var(--accent);
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .add-action-btn:hover { border-color: var(--accent); background: var(--accent-dim); }
+    .json-preview-section {
+      margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px;
+    }
+    .json-preview-toggle {
+      font-size: 12px; color: var(--text-dim); cursor: pointer; user-select: none;
+      display: flex; align-items: center; gap: 6px; background: none; border: none; padding: 0;
+    }
+    .json-preview-toggle:hover { color: var(--accent-light); }
+    .json-preview-box {
+      display: none; margin-top: 8px; padding: 12px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px; font-family: var(--mono);
+      font-size: 12px; color: var(--text); max-height: 300px; overflow: auto;
+      white-space: pre-wrap; word-break: break-all; line-height: 1.5;
+    }
+    .json-preview-box.open { display: block; }
+    .json-editor-area {
+      display: none; margin-top: 8px; padding: 12px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px; font-family: var(--mono);
+      font-size: 12px; color: var(--text); min-height: 200px; max-height: 400px;
+      width: 100%; resize: vertical; line-height: 1.5; outline: none;
+      white-space: pre; overflow: auto; tab-size: 2;
+    }
+    .json-editor-area.open { display: block; }
+    .json-editor-area:focus { border-color: var(--accent); }
+    .json-editor-area.invalid { border-color: var(--danger); }
+    .json-editor-actions {
+      display: none; margin-top: 8px; gap: 8px; align-items: center;
+    }
+    .json-editor-actions.open { display: flex; }
+    .json-editor-btn {
+      padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      cursor: pointer; border: 1px solid var(--border); background: var(--bg-card);
+      color: var(--text); transition: all 0.15s;
+    }
+    .json-editor-btn:hover { background: var(--bg-card-hover); border-color: var(--text-dim); }
+    .json-editor-btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .json-editor-btn.primary:hover { background: var(--accent-light); }
+    .json-editor-status { font-size: 11px; color: var(--text-dim); margin-left: auto; }
+    .json-editor-status.error { color: var(--danger); }
+    .json-editor-status.success { color: var(--success); }
+
+    /* Config Grid */
+    .config-grid { padding: 24px; }
+    .config-group { margin-bottom: 40px; }
+    .config-group:last-child { margin-bottom: 0; }
+    .config-group-title {
+      font-size: 16px; font-weight: 700; color: var(--text);
+      margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .config-group-icon {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--accent-dim); color: var(--accent);
+      display: flex; align-items: center; justify-content: center; font-size: 12px;
+    }
+    .config-item {
+      padding: 20px; background: var(--bg); border-radius: var(--radius);
+      border: 1px solid var(--border); margin-bottom: 16px; transition: border-color 0.2s;
+    }
+    .config-item:hover { border-color: var(--accent); }
+    .config-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .config-label { font-size: 14px; font-weight: 600; color: var(--text); }
+    .config-key {
+      font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.05); padding: 4px 8px; border-radius: 4px;
+    }
+    .config-description { font-size: 13px; color: var(--text-dim); line-height: 1.6; margin-bottom: 16px; }
+    .config-input-row { display: flex; align-items: center; gap: 12px; }
+    .config-input {
+      flex: 1; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 6px; padding: 10px 12px; color: var(--text);
+      font-family: var(--mono); font-size: 13px; outline: none; transition: all 0.2s;
+    }
+    .config-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+    .config-input:disabled { opacity: 0.6; cursor: not-allowed; background: rgba(255, 255, 255, 0.02); }
+    .config-input.changed { border-color: var(--warning); background: var(--warning-dim); }
+    .config-unit { font-family: var(--mono); font-size: 12px; color: var(--text-dim); min-width: 40px; }
+    .config-readonly-badge {
+      font-size: 11px; color: var(--text-dim); background: rgba(255, 255, 255, 0.05);
+      padding: 4px 10px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;
+    }
+    .config-actions {
+      display: flex; align-items: center; gap: 16px; padding: 20px 24px;
+      border-top: 1px solid var(--border); background: var(--bg-card);
+      border-radius: 0 0 12px 12px; position: sticky; bottom: 0; z-index: 50;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2);
+    }
+    .config-save-btn {
+      background: var(--accent); color: white; border: none;
+      padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+    }
+    .config-save-btn:hover { background: var(--accent-light); transform: translateY(-1px); }
+    .config-save-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .config-reset-btn {
+      background: transparent; color: var(--text-dim); border: 1px solid var(--border);
+      padding: 10px 20px; border-radius: 8px; font-size: 14px; cursor: pointer; transition: all 0.2s;
+    }
+    .config-reset-btn:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-dim); }
+    .config-toast {
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      animation: configToastIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .config-toast.success { background: var(--success-dim); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .config-toast.error { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+    @keyframes configToastIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .config-changes-count { font-size: 13px; color: var(--warning); font-weight: 600; }
+
+    /* Chart */
+    .chart-bar-group { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+    .chart-bar-row { display: flex; align-items: center; gap: 16px; }
+    .chart-bar-label { width: 160px; font-size: 13px; font-family: var(--mono); color: var(--text-dim); text-align: right; }
+    .chart-bar-track {
+      flex: 1; height: 32px; background: rgba(255, 255, 255, 0.03);
+      border-radius: 8px; overflow: hidden; position: relative;
+    }
+    .chart-bar-fill {
+      height: 100%; border-radius: 8px; display: flex; align-items: center; padding-left: 12px;
+      font-size: 12px; font-weight: 700; font-family: var(--mono); color: white;
+      min-width: fit-content; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      background-image: linear-gradient(90deg, rgba(255,255,255,0.1), transparent);
+    }
+
+    /* API Docs Layout */
+    .docs-layout {
+      display: grid; grid-template-columns: 240px 1fr; gap: 32px;
+      align-items: start; max-width: 1200px; margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      .docs-layout { grid-template-columns: 1fr; }
+      .docs-nav { position: static; top: auto; margin-bottom: 24px; max-height: none; }
+    }
+    .docs-nav {
+      position: sticky; top: 100px; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; max-height: calc(100vh - 120px); overflow-y: auto;
+    }
+    .docs-nav-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--text-dim); margin: 8px 12px 12px; font-weight: 700;
+    }
+    .docs-nav a {
+      display: block; padding: 8px 12px; color: var(--text-dim);
+      text-decoration: none; font-size: 13px; border-radius: 6px;
+      transition: all 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .docs-nav a:hover { background: var(--bg-card-hover); color: var(--text); }
+    .docs-nav a.active { background: var(--accent-dim); color: var(--accent-light); font-weight: 500; }
+    .docs-nav a.indent { padding-left: 24px; font-size: 12px; border-left: 1px solid var(--border); border-radius: 0 6px 6px 0; margin-left: 12px; }
+
+    .docs-content { min-width: 0; }
+    .docs-section {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 32px; margin-bottom: 32px;
+      scroll-margin-top: 100px;
+    }
+    .docs-section:last-child { margin-bottom: 0; }
+    .docs-section h2 {
+      font-size: 22px; font-weight: 700; margin-bottom: 20px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+      color: var(--accent-light); display: flex; align-items: center; gap: 12px;
+    }
+    .docs-section h3 { font-size: 16px; font-weight: 600; margin: 32px 0 16px; color: var(--text); }
+    .docs-section h3:first-of-type { margin-top: 0; }
+    .docs-section p, .docs-section li {
+      font-size: 14px; line-height: 1.7; color: var(--text-dim); max-width: 700px;
+    }
+    .docs-section ul { padding-left: 20px; margin: 12px 0 20px; }
+    .docs-section li { margin-bottom: 6px; }
+
+    .docs-endpoint {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+      background: rgba(255,255,255,0.02); padding: 12px 16px;
+      border-radius: 8px; border: 1px solid rgba(255,255,255,0.04); flex-wrap: wrap;
+    }
+    .docs-method {
+      display: inline-block; padding: 4px 10px; border-radius: 6px;
+      font-family: var(--mono); font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .docs-method.get { background: var(--success-dim); color: var(--success); }
+    .docs-method.post { background: rgba(108,92,231,0.2); color: var(--accent-light); }
+    .docs-method.put { background: var(--warning-dim); color: var(--warning); }
+    .docs-method.delete { background: var(--danger-dim); color: var(--danger); }
+    .docs-path { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--text); word-break: break-all; }
+
+    .docs-code {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 20px; font-family: var(--mono); font-size: 12px; line-height: 1.6;
+      overflow-x: auto; white-space: pre; color: var(--text); margin: 16px 0 24px; max-width: 100%;
+    }
+    .docs-code::-webkit-scrollbar { height: 8px; }
+    .docs-code::-webkit-scrollbar-track { background: var(--bg); }
+    .docs-code::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .docs-code::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+    .docs-code .c { color: var(--text-dim); font-style: italic; }
+    .docs-code .k { color: var(--accent-light); }
+    .docs-code .s { color: var(--success); }
+    .docs-code .n { color: var(--warning); }
+    .docs-inline-code {
+      background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;
+      font-family: var(--mono); font-size: 12px; color: var(--accent-light); white-space: nowrap;
+    }
+
+    .docs-table-wrap {
+      overflow-x: auto; margin: 16px 0 24px; border: 1px solid var(--border); border-radius: 8px;
+    }
+    .docs-param-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
+    .docs-param-table th {
+      text-align: left; padding: 12px 16px; color: var(--text-dim); font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+    }
+    .docs-param-table td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
+    .docs-param-table tr:last-child td { border-bottom: none; }
+    .docs-param-table td:first-child { font-family: var(--mono); font-weight: 600; color: var(--text); white-space: nowrap; }
+    .docs-param-table td:nth-child(2) { font-family: var(--mono); font-size: 12px; color: var(--info); white-space: nowrap; }
+    .docs-required {
+      font-size: 10px; font-weight: 700; color: var(--danger); text-transform: uppercase;
+      background: var(--danger-dim); padding: 2px 6px; border-radius: 4px;
+    }
+    .docs-optional { font-size: 10px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; }
+
+    .docs-tag {
+      display: inline-block; padding: 4px 10px; border-radius: 12px;
+      font-size: 11px; font-weight: 600; margin-left: auto;
+    }
+    .docs-tag.auth { background: var(--danger-dim); color: var(--danger); }
+    .docs-tag.public { background: var(--success-dim); color: var(--success); }
+
+    .docs-callout {
+      background: var(--accent-dim); border-left: 4px solid var(--accent);
+      padding: 16px 20px; border-radius: 0 8px 8px 0; margin: 24px 0;
+      font-size: 14px; color: var(--text-dim); line-height: 1.6;
+    }
+    .docs-callout.warning { background: var(--warning-dim); border-left-color: var(--warning); }
+    .docs-callout strong { color: var(--text); font-weight: 600; }
+
+    .docs-strategy-flow { display: flex; flex-direction: column; gap: 10px; margin: 20px 0 28px; }
+    .docs-strategy-step {
+      display: grid; grid-template-columns: 40px 220px 1fr 80px; align-items: center;
+      gap: 16px; padding: 12px 20px; background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.06); border-radius: 8px;
+    }
+    @media (max-width: 700px) {
+      .docs-strategy-step { grid-template-columns: 40px 1fr; gap: 8px; }
+      .docs-strategy-desc { grid-column: 1 / -1; font-size: 13px; }
+      .docs-strategy-cost { grid-column: 2; justify-self: end; }
+    }
+    .docs-strategy-tier { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--text-dim); }
+    .docs-strategy-name { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); }
+    .docs-strategy-desc { font-size: 13px; color: var(--text-dim); }
+    .docs-strategy-cost {
+      font-size: 11px; font-weight: 600; padding: 3px 10px;
+      border-radius: 12px; text-align: center;
+    }
+    .docs-strategy-cost.low { background: var(--success-dim); color: var(--success); }
+    .docs-strategy-cost.medium { background: var(--info-dim); color: var(--info); }
+    .docs-strategy-cost.high { background: var(--warning-dim); color: var(--warning); }
+
+    /* Other Styles */
+    .domain-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; cursor: pointer; transition: all 0.2s; }
+    .domain-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+    .domain-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .domain-card-name { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--accent-light); word-break: break-all; }
+    .domain-card-provider { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; white-space: nowrap; margin-left: 8px; flex-shrink: 0; }
+    .domain-request-note { padding: 0 20px 16px; color: var(--text-dim); font-size: 13px; line-height: 1.5; }
+    .domain-card-metric-value.success { color:var(--success); }
+    .domain-card-metric-value.danger { color:var(--danger); }
+    .domain-card-metric-value.warning { color:var(--warning); }
+    .domain-card-learning { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; padding-top:10px; border-top:1px solid var(--border); color:var(--text-dim); font-size:12px; }
+    .domain-card-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .domain-card-metric { text-align: center; }
+    .domain-card-metric-value { font-family: var(--mono); font-size: 18px; font-weight: 700; line-height: 1.2; }
+    .domain-card-metric-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); }
+    .domain-card-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 12px; color: var(--text-dim); }
+    .domain-card-strategy { font-family: var(--mono); font-size: 11px; color: var(--success); }
+    .domain-search-bar { display: flex; gap: 12px; padding: 20px; align-items: center; }
+    .domain-search-input { min-width: 0; flex: 1; padding: 10px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--mono); font-size: 14px; outline: none; transition: border-color 0.2s; }
+    .domain-search-input:focus { border-color: var(--accent); }
+    .domain-count { font-size: 13px; color: var(--text-dim); font-family: var(--mono); white-space: nowrap; }
+    .domain-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; padding: 0 20px 20px; }
+    .domain-detail-header { display: flex; align-items: center; gap: 16px; padding: 20px; }
+    .back-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+    .back-btn:hover { border-color: var(--accent); color: var(--accent-light); }
+    #domainDetailView .section-header, .domain-detail-header { flex-wrap: wrap; gap: 12px; }
+    .domain-detail-title { min-width: 0; flex: 1; overflow-wrap: anywhere; font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--accent-light); }
+    .domain-detail-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; padding: 0 20px 20px; }
+    .strategy-row { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.15s; }
+    .strategy-row:last-child { border-bottom: none; }
+    .strategy-row:hover { background: var(--bg-card-hover); }
+    .strategy-row-name { width: 200px; font-family: var(--mono); font-size: 13px; font-weight: 600; flex-shrink: 0; }
+    .strategy-row-bar { flex: 1; display: flex; height: 24px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,0.04); }
+    .strategy-bar-success { background: var(--success); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: white; min-width: 0; transition: width 0.5s ease; }
+    .strategy-bar-fail { background: var(--danger); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: white; min-width: 0; transition: width 0.5s ease; }
+    .strategy-bar-challenge { background: var(--warning); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #333; min-width: 0; transition: width 0.5s ease; }
+    .strategy-row-stats { display: flex; gap: 16px; font-size: 12px; font-family: var(--mono); white-space: nowrap; flex-shrink: 0; width: 240px; justify-content: flex-end; }
+    .strategy-row-best { color: var(--success); font-size: 11px; font-weight: 600; }
+    .reset-btn { background: var(--danger-dim); border: 1px solid rgba(239, 68, 68, 0.2); color: var(--danger); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; transition: all 0.2s; }
+    .reset-btn:hover { background: rgba(239, 68, 68, 0.25); }
+    .detail-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; padding: 20px; }
+    .detail-info-card { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; }
+    .detail-info-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); margin-bottom: 10px; font-weight: 600; }
+    .detail-kv { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; }
+    .detail-kv:last-child { border-bottom: none; }
+    .detail-kv-key { color: var(--text-dim); }
+    .detail-kv-val { font-family: var(--mono); font-weight: 600; }
+    .analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .analysis-card { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 14px; }
+    .analysis-card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); margin-bottom: 8px; }
+    .signal-list { list-style: none; padding: 0; }
+    .signal-list li { padding: 4px 0; font-size: 12px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .signal-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .signal-dot.red { background: var(--danger); } .signal-dot.yellow { background: var(--warning); }
+    .signal-dot.blue { background: var(--info); } .signal-dot.green { background: var(--success); }
+    .difficulty-meter { height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .difficulty-meter-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+    .difficulty-easy { background: var(--success-dim); color: var(--success); padding: 4px 14px; border-radius: 20px; font-weight: 600; font-size: 13px; }
+    .difficulty-moderate { background: var(--info-dim); color: var(--info); padding: 4px 14px; border-radius: 20px; font-weight: 600; font-size: 13px; }
+    .difficulty-hard { background: var(--warning-dim); color: var(--warning); padding: 4px 14px; border-radius: 20px; font-weight: 600; font-size: 13px; }
+    .difficulty-very_hard { background: var(--danger-dim); color: var(--danger); padding: 4px 14px; border-radius: 20px; font-weight: 600; font-size: 13px; }
+    /* Worker fleet */
+    .fleet-heading, .fleet-toolbar, .host-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+    .fleet-heading { margin-bottom:24px; align-items:flex-start; }
+    .fleet-heading h2 { font-size:28px; letter-spacing:-.8px; margin:4px 0 8px; }
+    .fleet-eyebrow { color:var(--accent-light); font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; }
+    .fleet-subtitle, .fleet-note { color:var(--text-dim); font-size:13px; }
+    .fleet-heading-actions { display:flex; align-items:center; gap:12px; padding-top:8px; }
+    .fleet-button { background:var(--bg-card); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:7px; cursor:pointer; font:inherit; font-size:12px; white-space:nowrap; }
+    .fleet-button:hover:not(:disabled) { background:var(--bg-card-hover); border-color:var(--accent-light); }
+    .fleet-button:disabled { opacity:.4; cursor:default; }
+    .fleet-button.primary { background:var(--accent-dim); color:#c7c9ff; border-color:#484a86; }
+    #tab-workers :focus-visible { outline:2px solid var(--accent-light); outline-offset:3px; }
+    .fleet-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:28px; }
+    .fleet-kpi { border:1px solid var(--border); background:var(--bg-card); border-radius:12px; padding:18px 22px; }
+    .fleet-kpi-label { color:var(--text-dim); font-size:12px; }
+    .fleet-kpi-value { display:block; font-size:30px; font-weight:650; letter-spacing:-1px; line-height:1.4; margin:4px 0; }
+    .fleet-kpi-value small { font-size:16px; color:var(--text-dim); letter-spacing:0; font-weight:400; }
+    .fleet-kpi-note { font-size:12px; color:var(--text-dim); }
+    .fleet-toolbar { margin-bottom:16px; flex-wrap:wrap; }
+    .fleet-toolbar h3 { font-size:16px; }
+    .fleet-filters { display:flex; gap:8px; flex-wrap:wrap; }
+    .fleet-filters input, .fleet-filters select { background:var(--bg-card); border:1px solid var(--border); border-radius:7px; padding:9px 12px; color:var(--text); font:inherit; font-size:12px; max-width:100%; }
+    .fleet-host { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; margin-bottom:16px; overflow:hidden; }
+    .host-heading { padding:18px 22px; border-bottom:1px solid var(--border); background:linear-gradient(110deg,rgba(99,102,241,.06),transparent); }
+    .host-identity { display:flex; align-items:center; gap:13px; min-width:0; }
+    .host-symbol { width:36px; height:36px; border:1px solid #383849; border-radius:9px; display:grid; place-items:center; color:var(--accent-light); flex-shrink:0; }
+    .host-heading h4 { font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+    .host-heading p { font-size:12px; color:var(--text-dim); }
+    .fleet-pill { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:5px; font-size:11px; font-weight:600; white-space:nowrap; background:var(--bg-card-hover); color:var(--text-dim); }
+    .fleet-pill.good { background:var(--success-dim); color:#5dd9ac; }
+    .fleet-pill.warn { background:var(--warning-dim); color:#f7c261; }
+    .fleet-pill.bad { background:var(--danger-dim); color:#ff8b8b; }
+    .fleet-pill.info { background:var(--accent-dim); color:#b2b4ff; }
+    .fleet-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(150px,1.2fr) minmax(125px,1fr) minmax(90px,.75fr) 208px; gap:16px; align-items:center; padding:18px 22px; border-top:1px solid var(--border); }
+    .fleet-row:first-child { border-top:0; }
+    .fleet-row strong { display:block; font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+    .fleet-row small { display:block; color:var(--text-dim); font-size:11px; margin-top:4px; overflow-wrap:anywhere; }
+    .fleet-row .fleet-pill { margin-top:5px; }
+    .fleet-resource { display:flex; gap:20px; }
+    .fleet-actions { display:flex; gap:5px; justify-content:flex-end; }
+    .fleet-actions .fleet-button { padding:6px 9px; font-size:11px; }
+    .fleet-section-footer { margin:10px 0 30px; color:var(--text-dim); font-size:12px; }
+    .fleet-empty { padding:36px 20px; text-align:center; border:1px dashed var(--border); border-radius:12px; color:var(--text-dim); }
+    .fleet-empty strong { display:block; color:var(--text); margin-bottom:6px; }
+    #workerError:not(:empty) { padding:12px 16px; border:1px solid #703333; background:var(--danger-dim); color:#ffb3b3; border-radius:8px; margin-bottom:16px; }
+    .fleet-jobs { border:1px solid var(--border); border-radius:12px; overflow-x:auto; background:var(--bg-card); }
+    .fleet-jobs table { width:100%; border-collapse:collapse; font-size:12px; }
+    .fleet-jobs th { text-align:left; padding:12px 20px; color:var(--text-dim); font-weight:500; background:rgba(255,255,255,.02); }
+    .fleet-jobs td { padding:13px 20px; border-top:1px solid var(--border); }
+    .fleet-jobs td:first-child { max-width:290px; overflow-wrap:anywhere; }
+    .fleet-jobs .fleet-empty { border:0; }
+    @media(max-width:1100px) { .fleet-row { grid-template-columns:1fr 1.3fr 1fr; } .fleet-actions { justify-content:flex-start; } }
+    @media(max-width:640px) {
+      .domain-detail-title { flex-basis: 100%; order: -1; font-size: 18px; }
+      .header { flex-wrap:wrap; padding:14px 16px; gap:14px; }
+      .header>div:last-child { flex-wrap:wrap; gap:8px !important; }
+      .header .refresh-info { padding:6px 8px; font-size:11px; }
+      .header .status-badge { padding:6px 8px; font-size:12px; }
+      .header>div:last-child>a { padding:6px 8px !important; font-size:12px !important; }
+      .main { padding:20px 16px; }
+      .fleet-heading { flex-direction:column; gap:8px; } .fleet-heading h2 { font-size:24px; }
+      .fleet-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .fleet-kpi { padding:14px; }
+      .fleet-heading-actions { flex-wrap:wrap; } .fleet-row { grid-template-columns:1fr 1fr; padding:16px; gap:16px 12px; }
+      .fleet-actions { grid-column:1/-1; } .host-heading { padding:16px; gap:8px; } .host-heading>.fleet-pill { display:none; }
+      .fleet-filters { width:100%; } .fleet-filters input { min-width:0; flex:1; width:140px; }
+    }
+
+    /* Try It workspace: scoped so monitoring/configuration tabs stay unchanged. */
+    #tab-try { max-width: 1180px; margin: 0 auto; }
+    .try-heading { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:8px 0 24px; }
+    .try-eyebrow { font-size:10px; font-weight:700; letter-spacing:1.8px; color:var(--accent-light); }
+    .try-heading h2 { margin:7px 0; font-size:28px; letter-spacing:-.7px; }
+    .try-heading p,.try-response-empty p { color:var(--text-dim); font-size:13px; line-height:1.6; margin:0; }
+    .try-docs-link { border:1px solid var(--border); border-radius:8px; padding:10px 14px; color:var(--text); text-decoration:none; white-space:nowrap; font-size:12px; }
+    #tab-try .section { border-radius:14px; overflow:hidden; }
+    #tab-try .section-header { padding:18px 24px; }
+    #tab-try .section-title { display:flex; align-items:center; gap:10px; }
+    .try-section-number { font:11px var(--mono); color:var(--accent-light); background:var(--accent-dim); padding:5px 7px; border-radius:5px; }
+    .try-section-caption { font-size:12px; color:var(--text-dim); }
+    #tab-try .try-panel { padding:24px; }
+    #tab-try .try-form { display:grid; grid-template-columns:100px minmax(0,1fr) 120px; gap:0; margin-bottom:16px; }
+    #tab-try .try-form > * { min-height:48px; min-width:0; }
+    #tab-try #tryMethod { color:var(--accent-light)!important; font-size:12px!important; }
+    #tab-try .try-input { font-size:13px; padding:12px 14px; }
+    #tab-try .try-btn { justify-content:center; box-shadow:0 4px 16px rgba(99,102,241,.16); }
+    #tab-try :is(input,select,textarea,button,summary,a):focus-visible { outline:2px solid var(--accent-light); outline-offset:3px; }
+    #curlImportPanel { border:1px dashed var(--border); border-radius:9px; padding:12px 14px; margin-bottom:24px; background:rgba(99,102,241,.025); }
+    #curlImportPanel summary { cursor:pointer; font-size:12px; color:var(--accent-light); }
+    .curl-summary-note { color:var(--text-dim); margin-left:12px; font-size:11px; }
+    #curlImportPanel p { margin:12px 0; line-height:1.6; }
+    #curlImportText { border:1px solid var(--border); border-radius:7px; padding:12px; line-height:1.6; resize:vertical; margin-bottom:10px; }
+    #curlImportStatus { overflow-wrap:anywhere; line-height:1.6; }
+    .try-settings-title { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-dim); margin:24px 0 12px; font-weight:600; }
+    .try-settings-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:20px; }
+    .try-setting { display:flex; flex-direction:column; gap:8px; min-width:0; }
+    .try-setting > label { font-size:12px; font-weight:600; }
+    #tryStrategy { width:100%; min-height:40px; padding:10px!important; }
+    .try-help { display:block; color:var(--text-dim); font-size:11px; line-height:1.6; }
+    .try-timeout { display:flex; align-items:center; gap:12px; height:40px; padding:0 12px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); font-size:12px; color:var(--text-dim); }
+    #renderTimeout { width:65px; background:transparent; color:var(--text); border:0; font:13px var(--mono); }
+    #tab-try .try-options { margin:20px 0 0; padding:0; border:0; background:none; display:flex; align-items:end; gap:24px; }
+    .try-render-group { border:0; padding:0; margin:0; }
+    .try-render-group legend { font-size:12px; margin-bottom:8px; color:var(--text); }
+    .try-segmented { display:flex; padding:4px; background:var(--bg); border:1px solid var(--border); border-radius:8px; gap:3px; }
+    #tab-try .try-segmented label { padding:7px 10px; border-radius:5px; font-size:12px; }
+    #tab-try .try-segmented label:has(input:checked) { color:var(--accent-light); background:var(--accent-dim); }
+    .try-segmented input { width:12px!important; height:12px!important; }
+    .try-switches { display:flex; flex-wrap:wrap; gap:18px; padding-bottom:12px; }
+    #tab-try .try-switches label { font-size:12px; }
+    #tab-try #tryExecutionNote { padding:12px 14px; border-left:2px solid var(--accent); background:rgba(99,102,241,.04); margin:20px 0!important; font-size:11px!important; line-height:1.7; }
+    #tab-try .actions-section { margin-top:24px; padding-top:24px; }
+    #tab-try .actions-header { display:flex; flex-direction:column; align-items:stretch; gap:18px; }
+    #tab-try .actions-controls { padding:14px; background:var(--bg); border:1px solid var(--border); border-radius:8px; gap:14px 20px; }
+    #tab-try .actions-controls label:last-child { flex:1; min-width:220px; flex-wrap:wrap; }
+    #expectedResultSelector { flex:1; min-width:140px; background:var(--bg-card); color:var(--text); border:1px solid var(--border); border-radius:5px; }
+    #tab-try .action-help { margin:16px 0 12px; }
+    #actionsList:empty::before { content:'No actions yet. Add a click, fill a field, or wait for results.'; display:block; padding:22px; border:1px dashed var(--border); border-radius:8px; text-align:center; color:var(--text-dim); font-size:12px; }
+    #tab-try .action-row { padding:16px; border-radius:10px; }
+    #tab-try .action-row-header { gap:8px; }
+    #tab-try .action-fields { padding-left:0; padding-top:8px; }
+    #tab-try .action-type-desc { min-width:0; }
+    #tab-try .action-drag-handle,#tab-try .action-move-btn { min-height:30px; }
+    #tab-try .add-action-btn { margin-top:12px; width:100%; padding:12px; border-style:dashed; }
+    #tab-try .json-preview-section { margin-top:24px; padding-top:18px; }
+    #tab-try .json-editor-area { min-height:240px; line-height:1.7; }
+    #tab-try .json-editor-actions { flex-wrap:wrap; }
+    .try-response-empty { display:flex; gap:16px; align-items:center; padding:28px; border:1px dashed var(--border); border-radius:14px; }
+    .try-empty-icon { font-size:28px; color:var(--accent-light); }
+    .try-response-empty h3 { font-size:14px; margin:0 0 5px; font-weight:500; }
+    @media(max-width:700px) {
+      .try-heading { align-items:flex-start; } .try-heading h2 { font-size:24px; }
+      .try-heading p { max-width:230px; } .try-docs-link { padding:8px; font-size:11px; }
+      #tab-try .try-panel { padding:16px; } #tab-try .section-header { padding:16px; }
+      .try-section-caption,.curl-summary-note { display:none; }
+      #tab-try .try-form { grid-template-columns:85px minmax(0,1fr); row-gap:10px; }
+      #tab-try #tryBtn { grid-column:1/-1; border-radius:8px!important; }
+      .try-settings-grid { grid-template-columns:1fr; gap:16px; }
+      #tab-try .try-options { gap:16px; } .try-switches { padding-bottom:0; }
+      #tab-try .action-type-desc { display:none; } #tab-try .action-type-select { min-width:0; flex:1; width:100px; }
+      #tab-try .action-row { padding:10px; } #tab-try .action-row-header { gap:5px; }
+      #tab-try .actions-controls label:last-child { min-width:0; width:100%; }
+      #tab-try .action-field.flex-1 { min-width:0; flex-basis:100%; }
+      .try-response-empty { padding:20px; } #tab-try .try-result { padding:12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="brand">
+      <div class="brand-name">Crawler <span class="brand-x">API</span></div>
+      <div class="brand-sub">Operator console</div>
+    </div>
+    <h1><span>Operator Dashboard</span></h1>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="refresh-info">
+      Auto-refresh:
+      <select id="refreshInterval">
+        <option value="0">Off</option>
+        <option value="3000">3s</option>
+        <option value="5000" selected>5s</option>
+        <option value="10000">10s</option>
+        <option value="30000">30s</option>
+      </select>
+    </div>
+    <div class="status-badge online" id="statusBadge">
+      <div class="status-dot"></div>
+      Online
+    </div>
+    <a href="/docs" style="color:var(--text-dim);text-decoration:none;font-size:13px;padding:6px 12px;border:1px solid var(--border);border-radius:6px;transition:all 0.2s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'">Docs</a>
+    <a href="/logout" style="color:var(--text-dim);text-decoration:none;font-size:13px;padding:6px 12px;border:1px solid var(--border);border-radius:6px;transition:all 0.2s" onmouseover="this.style.borderColor='var(--danger)';this.style.color='var(--danger)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'">Logout</a>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="overview">Overview</div>
+  <div class="tab" data-tab="logs">Request Logs</div>
+  <div class="tab" data-tab="domains">Domains</div>
+  <div class="tab" data-tab="workers">Workers</div>
+  <div class="tab" data-tab="config">Configuration</div>
+  <div class="tab" data-tab="try">Try It</div>
+  <div class="tab" data-tab="docs">API Docs</div>
+</div>
+
+<div class="main">
+  <!-- Overview Tab -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Strategy Usage</div>
+      </div>
+      <div class="chart-bar-group" id="strategyChart"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Recent Requests</div>
+      </div>
+      <div class="table-wrap">
+        <table class="log-table">
+          <thead><tr>
+            <th class="log-time" scope="col">Time</th>
+            <th class="log-status" scope="col" title="HTTP response returned by the crawler API">API HTTP</th>
+            <th class="url-column" scope="col">URL / Error</th>
+            <th scope="col">Latency</th>
+            <th scope="col">Strategy</th>
+            <th scope="col">Proxy</th>
+            <th scope="col">Cache</th>
+            <th scope="col">Target HTTP</th>
+          </tr></thead>
+          <tbody id="recentLogsBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="recentLogsEmpty">
+        <div class="empty-state-icon">&#128269;</div>
+        <div>No requests yet. Use the "Try It" tab or send a request to the API.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logs Tab -->
+  <div class="tab-content" id="tab-logs">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">All Request Logs</div>
+        <div class="mono" id="logCount"></div>
+      </div>
+      <div class="log-filters" style="display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 16px;">
+        <input type="text" id="logFilterSearch" placeholder="Search URL..." style="flex:1;min-width:180px;padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;">
+        <input type="text" id="logFilterDomain" placeholder="Domain..." style="width:150px;padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;">
+        <select id="logFilterStatus" style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;cursor:pointer;">
+          <option value="">All Status</option>
+          <option value="success">Success (2xx)</option>
+          <option value="error">Error (non-2xx)</option>
+          <option value="200">200</option>
+          <option value="403">403</option>
+          <option value="404">404</option>
+          <option value="429">429</option>
+          <option value="500">500</option>
+          <option value="502">502</option>
+          <option value="504">504</option>
+        </select>
+        <select id="logFilterStrategy" style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;cursor:pointer;">
+          <option value="">All Strategies</option>
+          <option value="waterfall_timeout">waterfall_timeout</option>
+          <option value="waterfall_error">waterfall_error</option>
+          <option value="http_fetch">http_fetch</option>
+          <option value="http_fetch_dc_proxy">http_fetch_dc_proxy</option>
+          <option value="playwright_chromium">playwright_chromium</option>
+          <option value="playwright_chromium_dc_proxy">playwright_chromium_dc_proxy</option>
+          <option value="playwright_chromium_res_proxy">playwright_chromium_res_proxy</option>
+          <option value="playwright_firefox">playwright_firefox</option>
+          <option value="playwright_firefox_res_proxy">playwright_firefox_res_proxy</option>
+        </select>
+        <select id="logFilterMethod" style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;cursor:pointer;">
+          <option value="">All Methods</option>
+          <option value="GET">GET</option>
+          <option value="HEAD">HEAD</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+        <select id="logFilterRendered" style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;cursor:pointer;">
+          <option value="">Rendered?</option>
+          <option value="true">Yes</option>
+          <option value="false">No</option>
+        </select>
+        <select id="logFilterCache" style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;cursor:pointer;">
+          <option value="">Cache?</option>
+          <option value="HIT">HIT</option>
+          <option value="MISS">MISS</option>
+          <option value="NONE">No cache</option>
+        </select>
+        <button id="logFilterApply" style="padding:8px 16px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">Filter</button>
+        <button id="logFilterClear" style="padding:8px 16px;background:var(--bg);color:var(--text-dim);border:1px solid var(--border);border-radius:6px;font-size:13px;cursor:pointer;">Clear</button>
+      </div>
+      <div class="table-wrap">
+        <table class="log-table">
+          <thead><tr>
+            <th class="log-time" scope="col">Time</th>
+            <th class="log-status" scope="col" title="HTTP response returned by the crawler API">API HTTP</th>
+            <th class="url-column" scope="col">URL / Error</th>
+            <th scope="col">Latency</th>
+            <th scope="col">Strategy</th>
+            <th scope="col">Proxy</th>
+            <th scope="col">Cache</th>
+            <th scope="col">Target HTTP</th>
+            <th scope="col">Method</th>
+            <th scope="col">Rendered</th>
+            <th scope="col">Attempts</th>
+            <th scope="col">API Key</th>
+            <th scope="col">Trace ID</th>
+          </tr></thead>
+          <tbody id="allLogsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Domains Tab -->
+  <div class="tab-content" id="tab-workers">
+    <div class="fleet-heading">
+      <div><div class="fleet-eyebrow">Infrastructure</div><h2>Worker fleet</h2>
+        <p class="fleet-subtitle" id="workerSummary">Loading your execution capacity…</p></div>
+      <div class="fleet-heading-actions"><span id="workerMode" class="fleet-pill">Connecting</span><button id="workerRefresh" class="fleet-button">Refresh status</button></div>
+    </div>
+    <div id="workerError" role="alert"></div>
+    <div id="workerKpis" class="fleet-kpis"></div>
+    <div class="fleet-toolbar"><div><h3>Hosts &amp; execution slots</h3><p class="fleet-note" id="workerUpdated">Waiting for first update</p></div>
+      <div class="fleet-filters"><input id="workerSearch" type="search" placeholder="Find a host or worker…" aria-label="Find a host or worker"><select id="workerFilter" aria-label="Filter workers"><option value="all">All workers</option><option value="attention">Needs attention</option><option value="busy">Working</option><option value="ready">Ready</option></select></div></div>
+    <div id="workerCards" aria-label="Worker hosts"><div class="fleet-empty">Loading workers…</div></div>
+    <p class="fleet-section-footer">A worker is an execution process, not a separate machine. Slots on the same host share its resources. Pause and Drain both let active work finish; Resume accepts new requests.</p>
+    <div class="fleet-toolbar"><h3>Recent activity</h3><span class="fleet-note">Latest 30 jobs · retained for 1 hour</span></div>
+    <div id="workerJobs" class="fleet-jobs"></div>
+  </div>
+  <div class="tab-content" id="tab-domains">
+    <!-- Domain List View -->
+    <div id="domainListView">
+      <div class="section">
+        <div class="domain-search-bar">
+          <input type="text" class="domain-search-input" id="domainSearchInput" placeholder="Search domains...">
+          <div class="domain-count" id="domainCount"></div>
+        </div>
+        <p class="domain-request-note">Request totals and success rates use retained request logs, including cached responses and forced strategies. Success means an API HTTP 2xx response.</p>
+        <div id="domainError" role="alert" style="padding:0 20px;color:var(--danger)"></div>
+        <div class="domain-cards" id="domainCards"></div>
+        <div style="display:flex;gap:12px;align-items:center;padding:20px">
+          <button class="back-btn" id="domainPrev">Previous</button>
+          <span id="domainPage"></span>
+          <button class="back-btn" id="domainNext">Next</button>
+        </div>
+        <div class="empty-state" id="domainsEmpty" style="display:none">
+          <div class="empty-state-icon">&#127760;</div>
+          <div>No domain intelligence data yet. Make some requests to start tracking.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Domain Detail View (hidden by default) -->
+    <div id="domainDetailView" style="display:none">
+      <div class="domain-detail-header">
+        <button class="back-btn" id="domainBackBtn">&#8592; Back</button>
+        <div class="domain-detail-title" id="domainDetailTitle"></div>
+        <div style="margin-left:auto">
+          <button class="reset-btn" id="domainResetBtn">Reset Intelligence</button>
+        </div>
+      </div>
+
+      <!-- Summary Stats -->
+      <div class="domain-detail-stats" id="domainDetailStats"></div>
+      <p class="domain-request-note">All retained request logs, not just the latest 50 shown below. Success rate = successful requests ÷ total requests. Entries with missing status are marked unknown.</p>
+
+      <!-- Strategy Breakdown -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Strategy Learning</div>
+          <span class="mono" id="domainLearningCount"></span>
+        </div>
+        <p class="domain-request-note" style="padding-top:16px">Learning records automatic-strategy outcomes separately. Cache hits, forced strategies and early failures may not add an outcome. One request can try multiple strategies.</p>
+        <div id="domainStrategyBreakdown"></div>
+      </div>
+
+      <!-- Domain Info Cards -->
+      <div class="detail-info-grid" id="domainInfoGrid"></div>
+
+      <!-- Request Logs for this Domain -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Request History</div>
+          <div class="mono" id="domainLogCount"></div>
+        </div>
+        <div class="table-wrap">
+          <table class="log-table">
+          <thead><tr>
+            <th class="log-time" scope="col">Time</th>
+            <th class="log-status" scope="col" title="HTTP response returned by the crawler API">API HTTP</th>
+            <th class="url-column" scope="col">URL / Error</th>
+            <th scope="col">Latency</th>
+            <th scope="col">Strategy</th>
+            <th scope="col">Proxy</th>
+            <th scope="col">Cache</th>
+            <th scope="col">Target HTTP</th>
+            <th scope="col">Method</th>
+            <th scope="col">Rendered</th>
+            <th scope="col">Attempts</th>
+            <th scope="col">Trace ID</th>
+          </tr></thead>
+          <tbody id="domainLogsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Config Tab -->
+  <div class="tab-content" id="tab-config">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Configuration</div>
+        <div style="font-size:12px;color:var(--text-dim)">Edit values and click Save to apply changes at runtime</div>
+      </div>
+      <div class="config-grid" id="configGrid"></div>
+      <div class="config-actions" id="configActions" style="display:none">
+        <button class="config-save-btn" id="configSaveBtn">Save Changes</button>
+        <button class="config-reset-btn" id="configResetBtn">Reset</button>
+        <span class="config-changes-count" id="configChangesCount"></span>
+        <span id="configToast" class="config-toast"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Try It Tab -->
+  <div class="tab-content" id="tab-try">
+    <header class="try-heading"><div><span class="try-eyebrow">REQUEST WORKSPACE</span><h2>Try it out</h2><p>Build a request, arrange your actions, and inspect the response.</p></div><a class="try-docs-link" href="/docs" target="_blank" rel="noopener">API reference ↗</a></header>
+    <!-- Controls -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="try-section-number">01</span> Request</div><span class="try-section-caption">Start with a URL or import cURL</span>
+      </div>
+      <div class="try-panel">
+        <div class="try-form">
+          <select id="tryMethod" aria-label="HTTP method" style="padding:10px 8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius) 0 0 var(--radius);color:var(--text);font-family:var(--mono);font-size:14px;font-weight:600;cursor:pointer;min-width:90px;appearance:auto">
+            <option value="GET" selected>GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="PATCH">PATCH</option>
+            <option value="DELETE">DELETE</option>
+            <option value="HEAD">HEAD</option>
+          </select>
+          <input type="text" class="try-input" id="tryUrl" aria-label="Target URL" placeholder="https://example.com" value="https://example.com" style="border-radius:0">
+          <button class="try-btn" id="tryBtn" style="border-radius:0 var(--radius) var(--radius) 0">Fetch</button>
+        </div>
+        <details style="margin-top:12px" id="curlImportPanel">
+          <summary><span>↙ &nbsp; Import cURL</span><span class="curl-summary-note">Paste a request from your browser</span></summary>
+          <p style="font-size:12px;color:var(--text-dim)">Paste “Copy as cURL (Bash)” from your browser. Import prepares the request; it does not fetch it. Headers may contain cookies or tokens—review them before sharing.</p>
+          <textarea id="curlImportText" aria-label="cURL command" spellcheck="false" rows="6" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:var(--mono)" placeholder="curl 'https://example.com/search?q=test' -H 'Accept: application/json'"></textarea>
+          <button type="button" id="curlImportBtn" class="json-editor-btn primary">Import request</button>
+          <div id="curlImportStatus" role="status" style="margin-top:8px;font-size:12px"></div>
+        </details>
+        <!-- Request Body (shown for POST/PUT/PATCH) -->
+        <div id="tryBodySection" style="display:none;margin-top:8px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <label style="font-size:12px;color:var(--text-dim);font-weight:600">Request Body</label>
+            <select id="tryContentType" style="padding:4px 6px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--mono);font-size:12px;cursor:pointer">
+              <option value="application/json" selected>application/json</option>
+              <option value="application/x-www-form-urlencoded">application/x-www-form-urlencoded</option>
+              <option value="text/plain">text/plain</option>
+              <option value="text/xml">text/xml</option>
+            </select>
+          </div>
+          <textarea id="tryBody" spellcheck="false" placeholder='{"key": "value"}' style="width:100%;min-height:100px;max-height:300px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--mono);font-size:13px;resize:vertical;line-height:1.5;box-sizing:border-box"></textarea>
+        </div>
+        <div class="try-settings-title">Execution settings</div>
+        <div class="try-settings-grid">
+          <div class="try-setting"><label for="tryStrategy">Strategy</label><select id="tryStrategy" style="padding:4px 6px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--mono);font-size:12px;cursor:pointer">
+              <option value="" selected>Auto (waterfall)</option>
+              <option value="http_fetch">http_fetch</option>
+              <option value="http_fetch_dc_proxy">http_fetch_dc_proxy</option>
+              <option value="playwright_chromium">playwright_chromium</option>
+              <option value="playwright_chromium_dc_proxy">playwright_chromium_dc_proxy</option>
+              <option value="playwright_chromium_res_proxy">playwright_chromium_res_proxy</option>
+              <option value="playwright_firefox">playwright_firefox</option>
+              <option value="playwright_firefox_res_proxy">playwright_firefox_res_proxy</option>
+            </select><span class="try-help">Choose one engine or let the waterfall select.</span></div>
+          <div class="try-setting"><label for="renderTimeout">Browser timeout</label><div class="try-timeout"><input type="number" id="renderTimeout" value="60" min="1" max="120" step="any"><span>seconds</span></div><span class="try-help">Includes browser startup, navigation and actions.</span></div>
+        </div>
+        <div class="try-options">
+          <fieldset class="try-render-group"><legend>Rendering</legend><div class="try-segmented">
+            <label><input type="radio" name="renderMode" value="auto" checked> Auto</label>
+            <label><input type="radio" name="renderMode" value="always"> Always</label>
+            <label><input type="radio" name="renderMode" value="never"> HTTP only</label>
+          </div></fieldset>
+          <div class="try-switches"><label><input type="checkbox" id="renderHeadful"> Show browser window</label><label><input type="checkbox" id="cacheEnabled" checked> Use cached responses</label></div>
+        </div>
+        <p id="tryExecutionNote" style="color:var(--text-dim);font-size:12px;margin:8px 0">Auto selects eligible strategies. A successful search-form response does not establish that business records were retrieved.</p>
+        <!-- Actions Builder -->
+        <div class="actions-section">
+          <div class="actions-header">
+            <button class="actions-toggle" id="actionsToggleBtn" type="button">
+              <span class="chevron">&#9660;</span>
+              <span class="try-section-number">02</span> Page actions
+              <span class="actions-count" id="actionsCountBadge">0</span>
+            </button>
+            <div class="actions-controls">
+              <label title="Abort remaining actions on first failure"><input type="checkbox" id="actionsStrict" checked> Strict mode</label>
+              <label title="Only for fresh read-only searches that are safe to repeat. Never enable for purchases, updates or pagination."><input type="checkbox" id="actionsReplaySafe"> Allow read-only search fallback</label>
+              <label>Expected result selector <input type="text" id="expectedResultSelector" placeholder="CSS selector for actual results"></label>
+            </div>
+          </div>
+          <div class="actions-body" id="actionsBody">
+            <p class="try-help action-help">Actions run from top to bottom. Drag the grip to reorder, or use the arrows.</p><div class="actions-list" id="actionsList"></div>
+            <button class="add-action-btn" id="addActionBtn" type="button">+ Add Action</button>
+            <!-- JSON Body Editor -->
+            <div class="json-preview-section">
+              <div style="display:flex;align-items:center;gap:12px">
+                <button class="json-preview-toggle" id="jsonPreviewToggle" type="button">
+                  <span class="chevron" style="font-size:10px">&#9660;</span>
+                  Request JSON
+                </button>
+                <label style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:4px;cursor:pointer">
+                  <input type="checkbox" id="jsonEditMode"> Edit mode
+                </label>
+              </div>
+              <!-- Read-only preview (syntax highlighted) -->
+              <pre class="json-preview-box" id="jsonPreviewBox"></pre>
+              <!-- Editable textarea (shown in edit mode) -->
+              <textarea class="json-editor-area" aria-label="Request JSON" id="jsonEditorArea" spellcheck="false"></textarea>
+              <div class="json-editor-actions" id="jsonEditorActions">
+                <button class="json-editor-btn primary" id="jsonApplyBtn" type="button">Apply to Form</button>
+                <button class="json-editor-btn" id="jsonImportBtn" type="button">Import File</button>
+                <button class="json-editor-btn" id="jsonExportBtn" type="button">Export File</button>
+                <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none">
+                <span class="json-editor-status" id="jsonEditorStatus"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tryResponseEmpty" class="try-response-empty"><span class="try-empty-icon">↳</span><div><h3>Your response will appear here</h3><p>Click Fetch to inspect status, timing, source HTML and the rendered preview.</p></div></div>
+    <!-- Request Stats -->
+    <div class="section" id="tryStatsSection" style="display:none">
+      <div class="section-header">
+        <div class="section-title">Request Analysis</div>
+        <div id="tryDifficultyBadge"></div>
+      </div>
+      <div class="stats-grid" id="tryStatsGrid" style="padding:16px"></div>
+      <!-- Site Analysis -->
+      <div id="trySiteAnalysis" style="padding:0 16px 16px"></div>
+    </div>
+
+    <!-- Result Tabs: JSON / HTML Source / Rendered -->
+    <div class="section" id="tryResultSection" style="display:none">
+      <div class="section-header" style="padding-bottom:0;border-bottom:none">
+        <div class="section-title">Response</div>
+      </div>
+      <div class="tabs" style="background:transparent;padding:0 16px;border-bottom:1px solid var(--border)">
+        <div class="tab active try-result-tab" data-result-tab="json">JSON</div>
+        <div class="tab try-result-tab" data-result-tab="html">HTML Source</div>
+        <div class="tab try-result-tab" data-result-tab="rendered">Rendered Preview</div>
+      </div>
+      <div class="try-result-content active" id="tryResultJson" style="padding:16px">
+        <div class="try-result" id="tryResultJsonPre">Waiting...</div>
+      </div>
+      <div class="try-result-content" id="tryResultHtml" style="padding:16px;display:none">
+        <div class="try-result" id="tryResultHtmlPre" style="max-height:700px">Waiting...</div>
+      </div>
+      <div class="try-result-content" id="tryResultRendered" style="display:none">
+        <iframe sandbox="" referrerpolicy="no-referrer" id="tryResultIframe" style="width:100%;height:700px;border:none;background:#fff;border-radius:0 0 12px 12px"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keep legacy tab navigation pointed at the canonical reference. -->
+  <div class="tab-content" id="tab-docs">
+    <div class="section" style="padding:24px">
+      <h2>API documentation</h2>
+      <p style="margin-top:12px">Request fields, examples, errors and worker behavior are maintained in one reference.</p>
+      <p style="margin-top:16px"><a href="/docs">Open the API reference &rarr;</a></p>
+    </div>
+  </div>
+</div>
+
+<script src="/curl-import.js"></script>
+<script>
+  const state = {
+    refreshInterval: 5000,
+    refreshTimer: null,
+    isOnline: false,
+    configChanges: {},
+    currentDomain: null,
+    charts: {}
+  };
+
+  // --- Utility Functions ---
+  const formatTime = (iso) => new Date(iso).toLocaleTimeString();
+  const formatNumber = (n) => new Intl.NumberFormat().format(n);
+  const escapeHtml = (str) => {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  };
+
+  function showToast(elId, msg, type = 'success') {
+    const el = document.getElementById(elId);
+    el.textContent = msg;
+    el.className = `config-toast ${type}`;
+    el.style.display = 'inline-block';
+    setTimeout(() => { el.style.display = 'none'; }, 3000);
+  }
+
+  // --- Tab System ---
+  function initTabs() {
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.tab;
+        if (tab.classList.contains('try-result-tab')) {
+          // Handle Try Result sub-tabs
+          document.querySelectorAll('.try-result-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          const resultType = tab.dataset.resultTab;
+          document.querySelectorAll('.try-result-content').forEach(c => c.style.display = 'none');
+          document.getElementById('tryResult' + resultType.charAt(0).toUpperCase() + resultType.slice(1)).style.display = 'block';
+        } else {
+          // Main tabs
+          document.querySelectorAll('.tab:not(.try-result-tab)').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+          document.getElementById('tab-' + target).classList.add('active');
+          if (target === 'logs') loadLogs();
+          if (target === 'domains') loadDomains();
+          if (target === 'workers') loadWorkers();
+          if (target === 'config') loadConfig();
+        }
+      });
+    });
+  }
+
+  // --- Data Loading ---
+  async function loadAll() {
+    try {
+      await Promise.all([
+        loadStats(),
+        document.getElementById('tab-workers').classList.contains('active') ? loadWorkers() : Promise.resolve(),
+        loadRecentLogs(),
+        // Only load heavy data if tab is active
+        document.getElementById('tab-logs').classList.contains('active') ? loadLogs() : Promise.resolve(),
+        document.getElementById('tab-domains').classList.contains('active') ? (state.currentDomain ? showDomainDetail(state.currentDomain) : loadDomains()) : Promise.resolve()
+      ]);
+      setOnline(true);
+    } catch (e) {
+      console.error(e);
+      setOnline(false);
+    }
+  }
+
+  function setOnline(isOnline) {
+    state.isOnline = isOnline;
+    const badge = document.getElementById('statusBadge');
+    if (isOnline) {
+      badge.style.background = '';
+      badge.style.color = '';
+      badge.className = 'status-badge online';
+      badge.innerHTML = '<div class="status-dot"></div>Online';
+    } else {
+      badge.className = 'status-badge';
+      badge.style.background = 'var(--danger-dim)';
+      badge.style.color = 'var(--danger)';
+      badge.innerHTML = '<div class="status-dot red"></div>Offline';
+    }
+  }
+
+  // --- Stats & Charts ---
+  async function loadStats() {
+    const res = await fetch('/api/dashboard/stats');
+    if (!res.ok) throw new Error('Dashboard stats unavailable (HTTP ' + res.status + ')');
+    const json = await res.json();
+    const data = json.requests || {};
+    const system = json.system || {};
+    const cache = json.cache || {};
+
+    // Stats Grid
+    const grid = document.getElementById('statsGrid');
+    grid.innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Total Requests <span class="badge badge-neutral">All Time</span></div>
+        <div class="stat-value">${formatNumber(data.totalRequests || 0)}</div>
+        <div class="stat-sub">
+          <span style="color:var(--success)">${formatNumber(data.totalSuccess || 0)} OK</span> &bull;
+          <span style="color:var(--danger)">${formatNumber(data.totalFailed || 0)} Failed</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Success Rate</div>
+        <div class="stat-value ${getSuccessColor(data.successRate || 0)}">${data.successRate || 0}%</div>
+        <div class="stat-sub">Global average</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Renderers</div>
+        <div class="stat-value info">${system.activeRenderers || 0}/${system.maxRenderers || 0}</div>
+        <div class="stat-sub">Active / Max</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Latency</div>
+        <div class="stat-value warning">${Math.round(data.avgLatency || 0)}<span style="font-size:16px;color:var(--text-dim)">ms</span></div>
+        <div class="stat-sub">Global average</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Memory</div>
+        <div class="stat-value ${(system.osUsedMemMB / system.osTotalMemMB) > 0.85 ? 'danger' : (system.osUsedMemMB / system.osTotalMemMB) > 0.7 ? 'warning' : 'success'}">${system.osTotalMemMB ? Math.round((system.osUsedMemMB/system.osTotalMemMB)*100) : 0}<span style="font-size:16px;color:var(--text-dim)">%</span></div>
+        <div class="stat-sub" style="margin-top:6px">
+          <div style="background:rgba(255,255,255,0.08);border-radius:4px;height:6px;overflow:hidden">
+            <div style="height:100%;border-radius:4px;width:${system.osTotalMemMB ? Math.round((system.osUsedMemMB/system.osTotalMemMB)*100) : 0}%;background:${(system.osUsedMemMB/system.osTotalMemMB)>0.85?'var(--danger)':(system.osUsedMemMB/system.osTotalMemMB)>0.7?'var(--warning)':'var(--success)'}"></div>
+          </div>
+          <span style="margin-top:4px;display:inline-block">${formatNumber(system.osUsedMemMB || 0)} / ${formatNumber(system.osTotalMemMB || 0)} MB &bull; Process: ${system.memoryMB || 0} MB</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">CPU</div>
+        <div class="stat-value ${(system.cpuUsagePct || 0) > 85 ? 'danger' : (system.cpuUsagePct || 0) > 70 ? 'warning' : 'success'}">${system.cpuUsagePct || 0}<span style="font-size:16px;color:var(--text-dim)">%</span></div>
+        <div class="stat-sub" style="margin-top:6px">
+          <div style="background:rgba(255,255,255,0.08);border-radius:4px;height:6px;overflow:hidden">
+            <div style="height:100%;border-radius:4px;width:${system.cpuUsagePct || 0}%;background:${(system.cpuUsagePct||0)>85?'var(--danger)':(system.cpuUsagePct||0)>70?'var(--warning)':'var(--success)'}"></div>
+          </div>
+          <span style="margin-top:4px;display:inline-block">${system.cpuCount || 0} cores &bull; ${system.cpuModel || 'Unknown'}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cache</div>
+        <div class="stat-value info">${formatNumber(cache.totalEntries || 0)}<span style="font-size:16px;color:var(--text-dim)"> entries</span></div>
+        <div class="stat-sub">
+          <span style="color:var(--success)">${formatNumber(data.cacheHits || 0)} hits</span> &bull;
+          <span style="color:var(--warning)">${formatNumber(data.cacheMisses || 0)} misses</span>
+          ${(data.cacheHits || 0) + (data.cacheMisses || 0) > 0 ? ` &bull; ${Math.round(((data.cacheHits || 0) / ((data.cacheHits || 0) + (data.cacheMisses || 0))) * 100)}% hit rate` : ''}
+          <br>${cache.totalSizeBytes ? (cache.totalSizeBytes / 1024 / 1024).toFixed(1) + ' MB stored' : '0 MB stored'}
+        </div>
+      </div>
+    `;
+
+    // Strategy Chart
+    const chart = document.getElementById('strategyChart');
+    if (data.strategyUsage && Object.keys(data.strategyUsage).length > 0) {
+      const max = Math.max(...Object.values(data.strategyUsage));
+      chart.innerHTML = Object.entries(data.strategyUsage).map(([name, count]) => `
+        <div class="chart-bar-row">
+          <div class="chart-bar-label">${name}</div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill" style="width: ${(count/max)*100}%; background-color: ${getStrategyColor(name)}">
+              ${count}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    } else {
+      chart.innerHTML = '<div class="empty-state" style="padding:20px">No strategy data available</div>';
+    }
+  }
+
+  function getSuccessColor(rate) {
+    if (rate >= 90) return 'success';
+    if (rate >= 70) return 'warning';
+    return 'danger';
+  }
+
+  function getStrategyColor(name) {
+    if (name.includes('timeout') || name.includes('error')) return 'var(--danger)';
+    if (name.includes('waterfall')) return 'var(--text-dim)';
+    if (name.includes('http')) return 'var(--success)';
+    if (name.includes('playwright_firefox')) return '#e879a0';
+    if (name.includes('playwright')) return '#c084fc';
+    if (name.includes('render')) return 'var(--info)';
+    return 'var(--accent)';
+  }
+
+  function getLogStrategy(log) {
+    if ((!log.strategy || log.strategy === 'unknown') && log.errorCode === 'TIMEOUT') return 'waterfall_timeout';
+    if (!log.strategy || log.strategy === 'unknown') return 'waterfall_error';
+    return log.strategy;
+  }
+
+  function getCacheBadge(status) {
+    if (status === 'HIT') return '<span class="badge badge-success">HIT</span>';
+    if (status === 'MISS') return '<span class="badge badge-warning">MISS</span>';
+    return '<span class="badge badge-neutral">-</span>';
+  }
+
+  function getProxyBadge(proxyType) {
+    if (proxyType === 'residential') return '<span class="badge badge-warning">Residential</span>';
+    if (proxyType === 'datacenter') return '<span class="badge badge-info">Datacenter</span>';
+    return '<span class="badge badge-neutral">Direct</span>';
+  }
+
+  function renderUrlCell(url) {
+    const safeUrl = escapeHtml(url || '');
+    return `
+      <div class="url-cell" title="${safeUrl}">
+        <span class="url-text">${safeUrl}</span>
+        <button class="copy-url-btn" type="button" data-url="${safeUrl}" title="Copy full URL" aria-label="Copy full URL"></button>
+      </div>
+    `;
+  }
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    textarea.remove();
+  }
+
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.copy-url-btn');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const originalTitle = btn.getAttribute('aria-label') || 'Copy full URL';
+    try {
+      await copyTextToClipboard(btn.dataset.url || '');
+      btn.classList.add('copied');
+      btn.title = 'Copied';
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.title = originalTitle;
+      }, 1200);
+    } catch {
+      btn.title = 'Copy failed';
+      setTimeout(() => { btn.title = originalTitle; }, 1200);
+    }
+  });
+
+  // --- Logs ---
+  async function loadRecentLogs() {
+    const res = await fetch('/api/dashboard/logs?limit=10');
+    if (!res.ok) { console.warn('loadRecentLogs failed:', res.status); return; }
+    const data = await res.json();
+    renderLogsTable(data.logs, 'recentLogsBody');
+
+    if (data.logs.length === 0) {
+      document.getElementById('recentLogsEmpty').style.display = 'flex';
+      document.querySelector('#recentLogsBody').parentElement.style.display = 'none';
+    } else {
+      document.getElementById('recentLogsEmpty').style.display = 'none';
+      document.querySelector('#recentLogsBody').parentElement.style.display = 'table';
+    }
+  }
+
+  function getLogFilterParams() {
+    const params = new URLSearchParams();
+    params.set('limit', '100');
+    const search = document.getElementById('logFilterSearch').value.trim();
+    const domain = document.getElementById('logFilterDomain').value.trim();
+    const status = document.getElementById('logFilterStatus').value;
+    const strategy = document.getElementById('logFilterStrategy').value;
+    const method = document.getElementById('logFilterMethod').value;
+    const rendered = document.getElementById('logFilterRendered').value;
+    if (search) params.set('search', search);
+    if (domain) params.set('domain', domain);
+    if (status) params.set('status', status);
+    if (strategy) params.set('strategy', strategy);
+    if (method) params.set('method', method);
+    if (rendered) params.set('rendered', rendered);
+    const cacheStatus = document.getElementById('logFilterCache').value;
+    if (cacheStatus) params.set('cacheStatus', cacheStatus);
+    return params.toString();
+  }
+
+  async function loadLogs() {
+    const qs = getLogFilterParams();
+    const res = await fetch(`/api/dashboard/logs?${qs}`);
+    if (!res.ok) { console.warn('loadLogs failed:', res.status); return; }
+    const data = await res.json();
+    document.getElementById('logCount').textContent = `${data.count} total events`;
+    renderLogsTable(data.logs, 'allLogsBody', true);
+  }
+
+  // Filter button handlers
+  document.getElementById('logFilterApply').addEventListener('click', () => loadLogs());
+  document.getElementById('logFilterClear').addEventListener('click', () => {
+    document.getElementById('logFilterSearch').value = '';
+    document.getElementById('logFilterDomain').value = '';
+    document.getElementById('logFilterStatus').value = '';
+    document.getElementById('logFilterStrategy').value = '';
+    document.getElementById('logFilterMethod').value = '';
+    document.getElementById('logFilterRendered').value = '';
+    document.getElementById('logFilterCache').value = '';
+    loadLogs();
+  });
+  // Also trigger filter on Enter key in text inputs
+  ['logFilterSearch', 'logFilterDomain'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadLogs();
+    });
+  });
+
+  function getLogOutcome(log) {
+    const status = Number(log.httpStatus) || 0;
+    const failed = Boolean(log.errorCode || log.errorMessage) || (status > 0 && (status < 200 || status >= 300));
+    return { status, failed, label: failed ? 'Failed' : status ? 'OK' : 'Unknown', tone: failed ? 'danger' : status ? 'success' : 'neutral' };
+  }
+
+  function renderLogUrl(log) {
+    const message = log.errorMessage || log.errorCode;
+    return renderUrlCell(log.url) + (message ? `<details class="log-error"><summary title="Expand error details">${escapeHtml(message)}</summary>${log.errorMessage && log.errorCode ? `<p class="mono">${escapeHtml(log.errorCode)}</p>` : ''}</details>` : '');
+  }
+
+  function renderLogsTable(logs, bodyId, detailed = false) {
+    const tbody = document.getElementById(bodyId);
+    const full = detailed || bodyId === 'domainLogsBody';
+    const columns = full ? (detailed ? 13 : 12) : 8;
+    const expanded = new Set([...tbody.querySelectorAll('details[open]')].map(el => el.closest('tr').dataset.logId));
+    tbody.innerHTML = logs.length ? logs.map(log => {
+      const strategy = getLogStrategy(log);
+      const outcome = getLogOutcome(log);
+      const trace = escapeHtml(log.traceId || '');
+      const targetStatus = Number(log.statusCode) || 0;
+      return `
+      <tr data-log-id="${escapeHtml(log.id || log.traceId || `${log.timestamp}:${log.url}`)}" class="${outcome.failed ? 'log-failed' : ''}">
+        <td class="mono log-time" title="${escapeHtml(new Date(log.timestamp).toLocaleString())}">${formatTime(log.timestamp)}</td>
+        <td class="log-status"><span class="badge badge-${outcome.tone}">${outcome.status || '—'} ${outcome.label}</span></td>
+        <td class="url-column-cell">${renderLogUrl(log)}</td>
+        <td class="mono">${escapeHtml(log.totalMs ?? '—')}ms</td>
+        <td><span class="badge" style="color:${getStrategyColor(strategy)};background:rgba(255,255,255,0.05)">${escapeHtml(strategy)}</span></td>
+        <td>${getProxyBadge(log.proxyType)}</td>
+        <td>${getCacheBadge(log.cacheStatus)}</td>
+        <td><span class="badge ${targetStatus >= 400 ? 'badge-danger' : 'badge-neutral'}">${targetStatus || '—'}</span></td>
+        ${full ? `<td><span class="badge badge-neutral">${escapeHtml(log.method || 'GET')}</span></td><td>${log.rendered ? 'Yes' : 'No'}</td><td>${escapeHtml(log.attempts ?? '—')}</td>` : ''}
+        ${detailed ? `<td class="mono" style="color:var(--text-dim)">${log.apiKey ? '***' + escapeHtml(log.apiKey.slice(-4)) : 'None'}</td>` : ''}
+        ${full ? `<td><div class="log-trace mono"><span title="${trace}">${trace ? escapeHtml(log.traceId.slice(0,8)) + '…' : '—'}</span>${trace ? `<button class="copy-url-btn" type="button" data-url="${trace}" title="Copy full trace ID" aria-label="Copy full trace ID"></button>` : ''}</div></td>` : ''}
+      </tr>`;
+    }).join('') : `<tr><td colspan="${columns}" class="log-empty">No requests match this view.</td></tr>`;
+    tbody.querySelectorAll('details').forEach(el => { el.open = expanded.has(el.closest('tr').dataset.logId); });
+  }
+
+  let workerData = null, workerSequence = 0, workerStale = false;
+  const workerPending = new Set();
+  function workerState(w) {
+    if (!w.online) return { label:'Offline', tone:'bad', key:'attention' };
+    if (w.metrics?.stopping) return { label:'Stopping', tone:'warn', key:'attention' };
+    if (w.desired === 'draining') return { label:w.metrics?.active ? 'Draining' : 'Drained', tone:'warn', key:'attention' };
+    if (w.desired === 'paused') return { label:'Paused', tone:'warn', key:'attention' };
+    return w.metrics?.active ? { label:'Working', tone:'info', key:'busy' } : { label:'Ready', tone:'good', key:'ready' };
+  }
+  function workerAge(stamp) {
+    const seconds = Math.max(0, Math.floor((Date.now() - new Date(stamp).getTime()) / 1000));
+    if (!Number.isFinite(seconds)) return 'Unknown heartbeat';
+    return seconds < 60 ? `${seconds}s ago` : seconds < 3600 ? `${Math.floor(seconds/60)}m ago` : `${Math.floor(seconds/3600)}h ago`;
+  }
+  function renderWorkers() {
+    if (!workerData) return;
+    const focused = document.activeElement?.dataset;
+    const restoreFocus = focused?.worker ? { id:focused.worker, desired:focused.desired } : null;
+    const { workers, jobs, recent } = workerData;
+    const groups = new Map();
+    for (const w of workers) {
+      const key = w.hostname || w.id;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(w);
+    }
+    const online = workers.filter(w => w.online).length;
+    const capacity = workers.reduce((n,w) => n + Number(w.capacity || 0), 0);
+    const active = workers.filter(w => w.online && w.metrics?.active).length;
+    const available = workers.filter(w => workerState(w).key === 'ready').reduce((n,w) => n + Number(w.capacity || 0), 0);
+    const queued = jobs.find(j => j.state === 'queued')?.count || 0;
+    document.getElementById('workerSummary').textContent = `${workers.length} worker processes across ${groups.size} reported hosts. Each slot handles one request at a time.`;
+    document.getElementById('workerMode').textContent = workerStale ? 'Status unavailable' : workerData.enabled ? 'Distributed execution' : 'Local execution';
+    document.getElementById('workerMode').className = `fleet-pill ${workerStale ? 'bad' : 'info'}`;
+    const kpi = (label,value,note) => `<div class="fleet-kpi"><span class="fleet-kpi-label">${label}</span><span class="fleet-kpi-value">${value}</span><span class="fleet-kpi-note">${note}</span></div>`;
+    document.getElementById('workerKpis').innerHTML = kpi('Hosts',groups.size,'Grouped by reported hostname') + kpi('Workers online',`${online} <small>/ ${workers.length}</small>`,`${workers.length-online} offline`) + kpi('Available slots',workerData.enabled ? available : '—',`${active} active · ${capacity} total slots${workerData.enabled ? '' : ' · routing disabled'}`) + kpi('Queue',queued,'Requests waiting for a slot');
+    const query = document.getElementById('workerSearch').value.trim().toLowerCase();
+    const filter = document.getElementById('workerFilter').value;
+    const icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01M10 6.5h8M10 17.5h8"/></svg>';
+    const metric = (value,unit) => value == null || !Number.isFinite(Number(value)) ? '—' : `${escapeHtml(String(value))}${unit}`;
+    const hosts = [...groups.entries()].sort((a,b) => b[1].length-a[1].length || a[0].localeCompare(b[0]));
+    document.getElementById('workerCards').innerHTML = hosts.map(([host, all]) => {
+      const shown = all.filter(w => `${w.id} ${host}`.toLowerCase().includes(query) && (filter === 'all' || workerState(w).key === filter));
+      if (!shown.length) return '';
+      const platform = all[0].metrics?.platform;
+      const title = platform === 'linux' && all.length === 1 ? all[0].id : host.replaceAll('_',' ');
+      const subtitle = `${platform === 'win32' ? 'Windows host' : platform === 'linux' ? 'Linux runtime' : 'Worker host'} · ${all.length} worker${all.length === 1 ? '' : 's'} · ${all.reduce((n,w) => n+Number(w.capacity || 0),0)} execution slot${all.reduce((n,w) => n+Number(w.capacity || 0),0) === 1 ? '' : 's'}`;
+      return `<section class="fleet-host"><header class="host-heading"><div class="host-identity"><div class="host-symbol">${icon}</div><div><h4 title="${escapeHtml(host)}">${escapeHtml(title)}</h4><p>${subtitle}</p></div></div><span class="fleet-pill ${all.every(w=>w.online) ? 'good' : 'warn'}">${all.filter(w=>w.online).length}/${all.length} online</span></header><div>${shown.map(w => {
+        const s = workerState(w), m = w.metrics || {};
+        const job = recent.find(j=>j.id === m.active);
+        const busy = m.active ? (job?.domain || 'Request in progress') : w.online ? (w.desired === 'running' ? 'Waiting for requests' : 'No new assignments') : 'Last heartbeat lost';
+        return `<article class="fleet-row" data-worker-row="${escapeHtml(w.id)}"><div><strong class="mono">${escapeHtml(w.id)}</strong><span class="fleet-pill ${s.tone}">${s.label}</span></div><div><strong>${escapeHtml(busy)}</strong><small>${w.online ? (m.active ? 1 : 0) : '—'} / ${Number(w.capacity)} slots active · ${escapeHtml(workerAge(w.heartbeat))}</small></div><div class="fleet-resource"><div><strong>${metric(m.cpuPct,'%')}</strong><small>Process CPU${!w.online ? ' (last)' : ''}</small></div><div><strong>${metric(m.rssMB,' MB')}</strong><small>Process RAM${!w.online ? ' (last)' : ''}</small></div></div><div><strong class="mono" title="${escapeHtml(w.version || 'Unknown')}">${escapeHtml((w.version || 'Unknown').slice(0,7))}</strong><small>Version</small></div><div class="fleet-actions" aria-label="Controls for ${escapeHtml(w.id)}">${[['running','Resume','Accept new requests'],['paused','Pause','Stop new assignments; finish active work'],['draining','Drain','Finish active work before maintenance']].map(([desired,label,hint]) => `<button class="fleet-button ${desired === 'running' ? 'primary' : ''}" data-worker="${escapeHtml(w.id)}" data-desired="${desired}" title="${hint}" aria-label="${label} ${escapeHtml(w.id)}" ${workerStale || workerPending.has(w.id) || w.desired === desired ? 'disabled' : ''}>${label}</button>`).join('')}</div></article>`;
+      }).join('')}</div></section>`;
+    }).join('') || `<div class="fleet-empty"><strong>${workers.length ? 'No matching workers' : 'No workers registered'}</strong>${workers.length ? 'Try another host name or status filter.' : 'New workers will appear here after their first heartbeat.'}</div>`;
+    if (restoreFocus) document.querySelector(`#workerCards button[data-worker="${CSS.escape(restoreFocus.id)}"][data-desired="${CSS.escape(restoreFocus.desired)}"]:not(:disabled)`)?.focus({preventScroll:true});
+    document.getElementById('workerJobs').innerHTML = recent.length ? '<table><thead><tr><th>Domain</th><th>Outcome</th><th>Worker</th><th>Created</th><th>Details</th></tr></thead><tbody>' + recent.map(j => {
+      const failed = !!j.error_code || j.state === 'failed';
+      const tone = failed ? 'bad' : j.state === 'completed' ? 'good' : j.state === 'running' ? 'info' : 'warn';
+      return `<tr><td>${escapeHtml(j.domain)}</td><td><span class="fleet-pill ${tone}">${escapeHtml(failed ? 'Failed' : j.state)}</span></td><td class="mono">${escapeHtml(j.worker_id || 'Unassigned')}</td><td>${escapeHtml(new Date(j.created_at).toLocaleTimeString())}</td><td>${escapeHtml(j.error_code || '—')}</td></tr>`;
+    }).join('') + '</tbody></table>' : '<div class="fleet-empty"><strong>No recent jobs</strong>Completed requests will appear here. Older results expire after one hour.</div>';
+  }
+  async function loadWorkers() {
+    const sequence = ++workerSequence;
+    try {
+      const response = await fetch('/api/dashboard/workers');
+      if (!response.ok) throw new Error(`Worker monitoring unavailable (HTTP ${response.status})`);
+      const data = await response.json();
+      if (sequence !== workerSequence) return;
+      workerData = data; workerStale = false;
+      document.getElementById('workerError').textContent = '';
+      document.getElementById('workerUpdated').textContent = `Last updated ${new Date().toLocaleTimeString()} · ${data.cluster || 'Default cluster'}`;
+      renderWorkers();
+    } catch (error) {
+      if (sequence !== workerSequence) return;
+      workerStale = true;
+      document.getElementById('workerError').textContent = `${error.message}. ${workerData ? 'Showing the last successful snapshot; controls are disabled until status returns.' : 'Use Refresh status to retry.'}`;
+      if (!workerData) {
+        document.getElementById('workerMode').textContent = 'Status unavailable';
+        document.getElementById('workerCards').innerHTML = '<div class="fleet-empty"><strong>Worker status could not be loaded</strong>Refresh to reconnect to monitoring.</div>';
+      }
+      renderWorkers();
+    }
+  }
+  document.getElementById('workerRefresh').onclick = () => loadWorkers();
+  document.getElementById('workerSearch').oninput = renderWorkers;
+  document.getElementById('workerFilter').onchange = renderWorkers;
+  document.getElementById('workerCards').onclick = async event => {
+    const button = event.target.closest('button[data-worker]');
+    if (!button || button.disabled) return;
+    const id = button.dataset.worker, desired = button.dataset.desired;
+    workerPending.add(id); ++workerSequence; renderWorkers();
+    try {
+      const response = await fetch(`/api/dashboard/workers/${encodeURIComponent(id)}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({desired}) });
+      if (!response.ok) throw new Error(`Worker command failed (HTTP ${response.status})`);
+      await loadWorkers();
+    } catch (error) { document.getElementById('workerError').textContent = error.message; }
+    finally { workerPending.delete(id); renderWorkers(); }
+  };
+
+  function domainRequestMetrics(stats) {
+    if (!stats) throw new Error('Request statistics unavailable. Refresh the dashboard.');
+    return [
+      { key: 'total', label: 'Total Requests', value: formatNumber(stats.totalRequests), tone: '' },
+      { key: 'success', label: 'Successful', value: formatNumber(stats.successfulRequests), tone: 'success' },
+      { key: 'failed', label: 'Failed', value: formatNumber(stats.failedRequests), tone: 'danger' },
+      { key: 'rate', label: 'Success Rate', value: stats.successRate == null ? 'N/A' : stats.successRate + '%', tone: stats.successRate == null ? '' : getSuccessColor(stats.successRate) },
+    ];
+  }
+
+  // --- Domains ---
+  let domainOffset = 0;
+  let domainRequest = 0;
+  let domainDetailRequest = 0;
+  async function loadDomains() {
+    const seq = ++domainRequest;
+    const search = document.getElementById('domainSearchInput').value;
+    try {
+    const res = await fetch(`/api/dashboard/domains?limit=50&offset=${domainOffset}&search=${encodeURIComponent(search)}`);
+    if (!res.ok) throw new Error(`Unable to load domains (HTTP ${res.status}).`);
+    const data = await res.json();
+    if (seq !== domainRequest) return;
+    if (domainOffset >= data.total && domainOffset > 0) { domainOffset = 0; return loadDomains(); }
+    document.getElementById('domainError').textContent = '';
+    document.getElementById('domainCount').textContent = `${data.total} domains`;
+    document.getElementById('domainPage').textContent = data.total ? `${domainOffset + 1}–${domainOffset + data.domains.length} of ${data.total}` : '0 domains';
+    document.getElementById('domainPrev').disabled = domainOffset === 0;
+    document.getElementById('domainNext').disabled = domainOffset + data.domains.length >= data.total;
+    const container = document.getElementById('domainCards');
+    if (data.domains.length === 0) {
+      document.getElementById('domainsEmpty').style.display = 'flex';
+      container.innerHTML = '';
+      return;
+    }
+
+    document.getElementById('domainsEmpty').style.display = 'none';
+    container.innerHTML = data.domains.map(d => `
+      <div class="domain-card" data-domain="${escapeHtml(d.domain)}">
+        <div class="domain-card-header">
+          <div class="domain-card-name">${escapeHtml(d.domain)}</div>
+          ${d.antibotProvider ? `<div class="domain-card-provider badge-warning">${escapeHtml(d.antibotProvider)}</div>` : ''}
+        </div>
+        <div class="domain-card-metrics">
+          ${domainRequestMetrics(d.requestStats).map(m => `<div class="domain-card-metric"><div class="domain-card-metric-value ${m.tone}" data-metric="${m.key}">${m.value}</div><div class="domain-card-metric-label">${m.label}</div></div>`).join('')}
+        </div>
+        <div class="domain-card-learning">
+          <span title="Automatic-strategy outcomes, separate from request totals.">Learning attempts: <strong>${formatNumber(d.totalAttempts || 0)}</strong></span>
+          <span>Avg request: ${d.requestStats.avgLatencyMs == null ? 'N/A' : formatNumber(d.requestStats.avgLatencyMs) + ' ms'}</span>
+          ${d.requestStats.unknownRequests ? `<span>${formatNumber(d.requestStats.unknownRequests)} unknown status</span>` : ''}
+        </div>
+        <div class="domain-card-footer">
+          <div>Last active: ${new Date(d.lastActivity).toLocaleDateString()}</div>
+          <div class="domain-card-strategy">${escapeHtml(d.bestStrategy || 'Not learned')}</div>
+        </div>
+      </div>
+    `).join('');
+    } catch (error) {
+      if (seq !== domainRequest) return;
+      document.getElementById('domainError').textContent = error.message;
+      document.getElementById('domainCards').innerHTML = '';
+      document.getElementById('domainsEmpty').style.display = 'none';
+    }
+  }
+  document.getElementById('domainPrev').onclick = () => { domainOffset = Math.max(0,domainOffset-50); loadDomains(); };
+  document.getElementById('domainNext').onclick = () => { domainOffset += 50; loadDomains(); };
+
+  // Event delegation for domain card clicks
+  document.getElementById('domainCards').addEventListener('click', (e) => {
+    const card = e.target.closest('.domain-card');
+    if (card && card.dataset.domain) {
+      showDomainDetail(card.dataset.domain);
+    }
+  });
+
+  async function showDomainDetail(domain) {
+    const detailRequest = ++domainDetailRequest;
+    state.currentDomain = domain;
+    document.getElementById('domainListView').style.display = 'none';
+    document.getElementById('domainDetailView').style.display = 'block';
+    document.getElementById('domainDetailTitle').textContent = domain;
+
+    // Wire up buttons (do this before async fetch so Back always works)
+    document.getElementById('domainBackBtn').onclick = () => {
+      state.currentDomain = null;
+      ++domainDetailRequest;
+      document.getElementById('domainDetailView').style.display = 'none';
+      document.getElementById('domainListView').style.display = 'block';
+    };
+
+    document.getElementById('domainResetBtn').onclick = async () => {
+      if (confirm(`Are you sure you want to reset intelligence for ${domain}?`)) {
+        try {
+          const response = await fetch(`/api/dashboard/domains/${encodeURIComponent(domain)}/intel`, { method: 'DELETE' });
+          if (!response.ok) throw new Error(`Reset failed (HTTP ${response.status})`);
+          showDomainDetail(domain);
+        } catch (error) { alert(error.message); }
+      }
+    };
+
+    // Load detail data
+    let data;
+    try {
+      const res = await fetch(`/api/dashboard/domains/${encodeURIComponent(domain)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      data = await res.json();
+      if (detailRequest !== domainDetailRequest || state.currentDomain !== domain) return;
+      if (data.error) throw new Error(data.error);
+    } catch (err) {
+      if (detailRequest !== domainDetailRequest || state.currentDomain !== domain) return;
+      console.error('Failed to load domain detail:', err);
+      document.getElementById('domainDetailStats').innerHTML =
+        `<div class="stat-card"><div class="stat-label" style="color:var(--danger)">Failed to load domain detail: ${err.message}</div></div>`;
+      document.getElementById('domainStrategyBreakdown').innerHTML = '';
+      document.getElementById('domainLearningCount').textContent = '';
+      document.getElementById('domainInfoGrid').innerHTML = '';
+      document.getElementById('domainLogsBody').innerHTML = '';
+      document.getElementById('domainLogCount').textContent = '';
+      return;
+    }
+
+    // Render Stats
+    document.getElementById('domainDetailStats').innerHTML = domainRequestMetrics(data.requestStats).map(m => `
+      <div class="stat-card"><div class="stat-label">${m.label}</div><div class="stat-value ${m.tone}" data-metric="${m.key}">${m.value}</div></div>
+    `).join('') + `<div class="stat-card"><div class="stat-label">Avg Request Latency</div><div class="stat-value warning">${data.requestStats.avgLatencyMs == null ? 'N/A' : formatNumber(data.requestStats.avgLatencyMs) + 'ms'}</div>${data.requestStats.unknownRequests ? `<div class="stat-sub">${formatNumber(data.requestStats.unknownRequests)} requests with unknown status</div>` : ''}</div>`;
+    document.getElementById('domainLearningCount').textContent = `${formatNumber(data.totalAttempts || 0)} learned attempts`;
+
+    // Render Strategy Breakdown (backend returns strategies as an array)
+    const breakdown = document.getElementById('domainStrategyBreakdown');
+    breakdown.innerHTML = (data.strategies || []).map(s => {
+      const total = s.successCount + s.failCount + (s.challengeCount || 0);
+      const successPct = total ? (s.successCount / total) * 100 : 0;
+      const failPct = total ? (s.failCount / total) * 100 : 0;
+      const chalPct = total ? ((s.challengeCount || 0) / total) * 100 : 0;
+
+      return `
+        <div class="strategy-row">
+          <div class="strategy-row-name">
+            ${s.strategy}
+            ${s.strategy === data.bestStrategy ? '<span class="badge badge-success" style="font-size:9px;margin-left:6px">PREFERRED</span>' : ''}
+          </div>
+          <div class="strategy-row-bar">
+            ${successPct > 0 ? `<div class="strategy-bar-success" style="width:${successPct}%">${Math.round(successPct)}%</div>` : ''}
+            ${chalPct > 0 ? `<div class="strategy-bar-challenge" style="width:${chalPct}%"></div>` : ''}
+            ${failPct > 0 ? `<div class="strategy-bar-fail" style="width:${failPct}%"></div>` : ''}
+          </div>
+          <div class="strategy-row-stats">
+            <span style="color:var(--success)">${s.successCount} OK</span>
+            <span style="color:var(--warning)">${s.challengeCount||0} CAP</span>
+            <span style="color:var(--danger)">${s.failCount} ERR</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Render Info Grid
+    document.getElementById('domainInfoGrid').innerHTML = `
+      <div class="detail-info-card">
+        <div class="detail-info-title">Anti-Bot Detection</div>
+        <div class="detail-kv">
+          <span class="detail-kv-key">Provider</span>
+          <span class="detail-kv-val">${data.antibotProvider || 'None Detected'}</span>
+        </div>
+        <div class="detail-kv">
+          <span class="detail-kv-key">Challenges Detected</span>
+          <span class="detail-kv-val">${data.challengesDetected ? 'Yes' : 'No'}</span>
+        </div>
+      </div>
+      <div class="detail-info-card">
+        <div class="detail-info-title">Timing</div>
+        <div class="detail-kv">
+          <span class="detail-kv-key">First Seen</span>
+          <span class="detail-kv-val">${data.firstSeen ? new Date(data.firstSeen).toLocaleString() : 'N/A'}</span>
+        </div>
+        <div class="detail-kv">
+          <span class="detail-kv-key">Last Seen</span>
+          <span class="detail-kv-val">${data.lastSeen ? new Date(data.lastSeen).toLocaleString() : 'N/A'}</span>
+        </div>
+      </div>
+    `;
+
+    // Render Logs
+    renderLogsTable(data.recentLogs || [], 'domainLogsBody');
+    document.getElementById('domainLogCount').textContent = `${(data.recentLogs || []).length} recent`;
+  }
+
+  // --- Configuration ---
+  async function loadConfig() {
+    const res = await fetch('/api/dashboard/config');
+    if (!res.ok) { console.warn('loadConfig failed:', res.status); return; }
+    const data = await res.json();
+    const grid = document.getElementById('configGrid');
+
+    // Group configs — backend returns { items: [...] }
+    const groups = {};
+    (data.items || []).forEach(item => {
+      const group = item.group || 'General';
+      if (!groups[group]) groups[group] = [];
+      groups[group].push(item);
+    });
+
+    grid.innerHTML = Object.entries(groups).map(([group, items]) => `
+      <div class="config-group">
+        <div class="config-group-title">
+          <div class="config-group-icon">${group[0]}</div>
+          ${group}
+        </div>
+        ${items.map(item => `
+          <div class="config-item">
+            <div class="config-item-header">
+              <span class="config-label">${item.label || item.key}</span>
+              <span class="config-key">${item.key}</span>
+            </div>
+            <div class="config-description">${item.description || ''}</div>
+            <div class="config-input-row">
+              ${item.type !== 'readonly'
+                ? `<input type="${item.type === 'number' ? 'number' : 'text'}"
+                     class="config-input"
+                     value="${item.value}"
+                     data-key="${item.key}"
+                     data-original="${item.value}"
+                     >`
+                : `<input type="text" class="config-input" value="${item.value}" disabled>`
+              }
+              ${item.unit ? `<span class="config-unit">${item.unit}</span>` : ''}
+              ${item.type === 'readonly' ? '<span class="config-readonly-badge">Read-only</span>' : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+
+  // Event delegation for config input changes
+  document.getElementById('configGrid').addEventListener('input', (e) => {
+    const input = e.target.closest('.config-input');
+    if (!input || input.disabled || !input.dataset.key) return;
+    const key = input.dataset.key;
+    const val = input.type === 'number' ? parseFloat(input.value) : input.value;
+    const original = input.dataset.original;
+
+    if (String(val) !== String(original)) {
+      input.classList.add('changed');
+      state.configChanges[key] = val;
+    } else {
+      input.classList.remove('changed');
+      delete state.configChanges[key];
+    }
+
+    updateConfigActions();
+  });
+
+  document.getElementById('configSaveBtn').addEventListener('click', () => saveConfig());
+  document.getElementById('configResetBtn').addEventListener('click', () => resetConfigForm());
+
+  function updateConfigActions() {
+    const count = Object.keys(state.configChanges).length;
+    const actions = document.getElementById('configActions');
+    const saveBtn = document.getElementById('configSaveBtn');
+    const countLabel = document.getElementById('configChangesCount');
+
+    if (count > 0) {
+      actions.style.display = 'flex';
+      saveBtn.disabled = false;
+      countLabel.textContent = `${count} change${count > 1 ? 's' : ''}`;
+    } else {
+      actions.style.display = 'none';
+    }
+  }
+
+  async function saveConfig() {
+    try {
+      const res = await fetch('/api/dashboard/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state.configChanges)
+      });
+
+      if (res.ok) {
+        state.configChanges = {};
+        showToast('configToast', 'Changes saved successfully');
+        loadConfig(); // Reload to reset state
+        updateConfigActions();
+      } else {
+        throw new Error('Failed to save');
+      }
+    } catch (e) {
+      showToast('configToast', 'Error saving changes', 'error');
+    }
+  }
+
+  function resetConfigForm() {
+    state.configChanges = {};
+    loadConfig();
+    updateConfigActions();
+  }
+
+  // --- Actions Builder ---
+  const ACTION_DEFS = {
+    click:              { desc: 'Click an element', fields: ['selector'], optional: ['timeout_ms', 'ignore_if_not_visible'] },
+    fill:               { desc: 'Type text into an input', fields: ['selector', 'value'], optional: ['clear', 'timeout_ms'] },
+    select:             { desc: 'Select dropdown option', fields: ['selector', 'value'], optional: ['timeout_ms'] },
+    wait_for_selector:  { desc: 'Wait for element', fields: ['selector'], optional: ['state', 'timeout_ms'] },
+    wait:               { desc: 'Pause execution', fields: ['duration_ms'], optional: [] },
+    press_key:          { desc: 'Press keyboard key', fields: ['key'], optional: ['selector'] },
+    scroll:             { desc: 'Scroll page or element', fields: [], optional: ['direction', 'amount_px', 'selector'] },
+    evaluate:           { desc: 'Run JavaScript', fields: ['script'], optional: [] },
+    wait_for_navigation:{ desc: 'Wait for page navigation', fields: [], optional: ['timeout_ms'] },
+  };
+
+  const FIELD_META = {
+    selector:   { label: 'CSS Selector', placeholder: '#my-element, .btn-submit', type: 'text', flex: true },
+    value:      { label: 'Value', placeholder: 'Text to type or option value', type: 'text', flex: true },
+    key:        { label: 'Key', placeholder: 'Enter, Tab, ArrowDown', type: 'text' },
+    duration_ms:{ label: 'Duration (ms)', placeholder: '1000', type: 'number' },
+    timeout_ms: { label: 'Timeout (ms)', placeholder: '5000', type: 'number' },
+    amount_px:  { label: 'Amount (px)', placeholder: '500', type: 'number' },
+    script:     { label: 'JavaScript', placeholder: 'document.title', type: 'textarea' },
+    direction:  { label: 'Direction', type: 'select', options: ['down', 'up', 'left', 'right'] },
+    state:      { label: 'State', type: 'select', options: ['visible', 'hidden'] },
+    ignore_if_not_visible: { label: 'Skip if not visible', type: 'checkbox' },
+    clear:      { label: 'Clear field first', type: 'checkbox', defaultChecked: true },
+  };
+
+  let actionCounter = 0;
+
+  // Toggle actions panel open/close
+  document.getElementById('actionsToggleBtn').addEventListener('click', function() {
+    this.classList.toggle('open');
+    document.getElementById('actionsBody').classList.toggle('open');
+  });
+
+  // Toggle JSON panel open/close
+  let jsonEditMode = false;
+  let appliedRequest = {};
+  document.getElementById('jsonPreviewToggle').addEventListener('click', function() {
+    const isOpen = document.getElementById('jsonPreviewBox').classList.contains('open')
+                || document.getElementById('jsonEditorArea').classList.contains('open');
+    const shouldOpen = !isOpen;
+    this.querySelector('.chevron').style.transform = shouldOpen ? 'rotate(180deg)' : '';
+    if (jsonEditMode) {
+      document.getElementById('jsonPreviewBox').classList.remove('open');
+      document.getElementById('jsonEditorArea').classList.toggle('open', shouldOpen);
+      document.getElementById('jsonEditorActions').classList.toggle('open', shouldOpen);
+    } else {
+      document.getElementById('jsonEditorArea').classList.remove('open');
+      document.getElementById('jsonEditorActions').classList.remove('open');
+      document.getElementById('jsonPreviewBox').classList.toggle('open', shouldOpen);
+    }
+    if (shouldOpen) updateJsonPreview();
+  });
+
+  // Edit mode toggle
+  document.getElementById('jsonEditMode').addEventListener('change', function() {
+    jsonEditMode = this.checked;
+    const previewBox = document.getElementById('jsonPreviewBox');
+    const editorArea = document.getElementById('jsonEditorArea');
+    const editorActions = document.getElementById('jsonEditorActions');
+    const panelOpen = previewBox.classList.contains('open') || editorArea.classList.contains('open');
+    if (jsonEditMode) {
+      previewBox.classList.remove('open');
+      editorArea.classList.add('open');
+      editorActions.classList.add('open');
+      // Populate textarea with current form state
+      const body = buildFullRequestBody();
+      editorArea.value = JSON.stringify(body, null, 2);
+      editorArea.classList.remove('invalid');
+      setEditorStatus('');
+    } else {
+      try { applyJsonToForm(JSON.parse(editorArea.value)); }
+      catch (e) {
+        jsonEditMode = true;
+        this.checked = true;
+        setEditorStatus('Cannot switch to form: ' + e.message, 'error');
+        return;
+      }
+      editorArea.classList.remove('open');
+      editorActions.classList.remove('open');
+      previewBox.classList.add('open');
+      updateJsonPreview();
+    }
+    renumberSteps();
+    if (!panelOpen) {
+      previewBox.classList.remove('open');
+      editorArea.classList.remove('open');
+      editorActions.classList.remove('open');
+    }
+  });
+
+  // Live JSON validation while editing
+  document.getElementById('jsonEditorArea').addEventListener('input', function() {
+    try {
+      validateTryShape(JSON.parse(this.value));
+      this.classList.remove('invalid');
+      setEditorStatus('Valid JSON', 'success');
+      updateJsonPreview();
+    } catch (e) {
+      this.classList.add('invalid');
+      setEditorStatus(e.message, 'error');
+    }
+  });
+
+  function setEditorStatus(msg, type) {
+    const el = document.getElementById('jsonEditorStatus');
+    el.textContent = msg;
+    el.className = 'json-editor-status' + (type ? ' ' + type : '');
+  }
+
+  // Apply JSON to form
+  document.getElementById('jsonApplyBtn').addEventListener('click', () => {
+    const text = document.getElementById('jsonEditorArea').value;
+    try {
+      const json = JSON.parse(text);
+      applyJsonToForm(json);
+      setEditorStatus('Applied successfully', 'success');
+    } catch (e) {
+      setEditorStatus('Invalid JSON: ' + e.message, 'error');
+    }
+  });
+
+  // Import file
+  document.getElementById('jsonImportBtn').addEventListener('click', () => {
+    document.getElementById('jsonFileInput').click();
+  });
+  document.getElementById('jsonFileInput').addEventListener('change', function() {
+    const file = this.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const json = JSON.parse(e.target.result);
+        document.getElementById('jsonEditorArea').value = JSON.stringify(json, null, 2);
+        document.getElementById('jsonEditorArea').classList.remove('invalid');
+        applyJsonToForm(json);
+        setEditorStatus(`Imported ${file.name}`, 'success');
+        // Switch to edit mode and open panel
+        jsonEditMode = true;
+        renumberSteps();
+        document.getElementById('jsonEditMode').checked = true;
+        document.getElementById('jsonPreviewBox').classList.remove('open');
+        document.getElementById('jsonEditorArea').classList.add('open');
+        document.getElementById('jsonEditorActions').classList.add('open');
+        document.getElementById('jsonPreviewToggle').querySelector('.chevron').style.transform = 'rotate(180deg)';
+      } catch (err) {
+        setEditorStatus('Invalid JSON file: ' + err.message, 'error');
+      }
+    };
+    reader.readAsText(file);
+    this.value = ''; // Reset so same file can be re-imported
+  });
+
+  document.getElementById('curlImportBtn').addEventListener('click', () => {
+    const status = document.getElementById('curlImportStatus');
+    try {
+      const {request, warnings} = parseCurl(document.getElementById('curlImportText').value);
+      validateTryShape(request);
+      applyJsonToForm(request);
+      // The JSON editor exposes every imported header and body for review.
+      jsonEditMode = true;
+      document.getElementById('jsonEditMode').checked = true;
+      document.getElementById('jsonEditorArea').value = JSON.stringify(request, null, 2);
+      document.getElementById('jsonEditorArea').classList.add('open');
+      document.getElementById('jsonEditorArea').classList.remove('invalid');
+      document.getElementById('jsonEditorActions').classList.add('open');
+      document.getElementById('jsonPreviewBox').classList.remove('open');
+      document.getElementById('actionsToggleBtn').classList.add('open');
+      document.getElementById('actionsBody').classList.add('open');
+      renumberSteps(); updateJsonPreview();
+      document.getElementById('curlImportText').value = '';
+      status.textContent = 'Imported '+request.method+' request. Review the JSON below, then click Fetch. HTTP mode selected; server URL/header policies still apply. '+warnings.join(' ');
+    } catch (error) { status.textContent = 'Not imported: '+error.message; }
+  });
+
+  // Export file
+  document.getElementById('jsonExportBtn').addEventListener('click', () => {
+    let body;
+    try { body = readTryRequest(); }
+    catch (e) { setEditorStatus(e.message, 'error'); return; }
+    const blob = new Blob([JSON.stringify(body, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const domain = (() => { try { return new URL(document.getElementById('tryUrl').value).hostname; } catch { return 'request'; } })();
+    a.download = `crawler-${domain}-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setEditorStatus('Exported', 'success');
+  });
+
+  /**
+   * Apply a parsed JSON request body to the form fields and action rows.
+   */
+  function applyJsonToForm(json) {
+    validateTryShape(json);
+    appliedRequest = JSON.parse(JSON.stringify(json));
+    document.getElementById('tryUrl').value = json.url || '';
+    document.getElementById('tryMethod').value = json.method || 'GET';
+    document.getElementById('tryStrategy').value = json.strategy || '';
+    document.getElementById('tryBody').value = json.body ?? '';
+    const contentType = Object.entries(json.headers || {}).find(([key]) => key.toLowerCase() === 'content-type')?.[1] || 'application/json';
+    const contentTypes = document.getElementById('tryContentType');
+    if (!Array.from(contentTypes.options).some(o => o.value === contentType)) contentTypes.add(new Option(contentType, contentType));
+    contentTypes.value = contentType;
+    document.getElementById('tryBodySection').style.display = ['POST', 'PUT', 'PATCH'].includes(json.method) ? 'block' : 'none';
+    document.querySelectorAll('input[name="renderMode"]').forEach(el => el.checked = el.value === (json.render?.mode || 'auto'));
+    document.getElementById('renderHeadful').checked = json.render?.headful === true;
+    document.getElementById('renderTimeout').value = (json.render?.max_wait_ms ?? 60000) / 1000;
+    document.getElementById('cacheEnabled').checked = json.cache?.enabled !== false;
+    document.getElementById('actionsStrict').checked = json.actions_strict !== false;
+    document.getElementById('actionsReplaySafe').checked = json.actions_replay_safe === true;
+    document.getElementById('expectedResultSelector').value = json.render?.wait_for_selector || '';
+
+    // Actions — clear existing, rebuild from JSON
+    const actionsList = document.getElementById('actionsList');
+    actionsList.innerHTML = '';
+    actionCounter = 0;
+
+    if (json.actions && Array.isArray(json.actions) && json.actions.length > 0) {
+      json.actions.forEach(action => {
+        const type = action.type || 'click';
+        if (!ACTION_DEFS[type]) return; // Skip unknown action types
+
+        const id = actionCounter++;
+        const row = document.createElement('div');
+        row.className = 'action-row';
+        row.id = `action-row-${id}`;
+        row.dataset.actionId = id;
+        renderActionRow(row, id, type);
+        row.extraAction = { ...action };
+        actionsList.appendChild(row);
+
+        // Populate field values from the JSON action object
+        Object.entries(action).forEach(([key, val]) => {
+          if (key === 'type') return;
+          const el = Array.from(row.querySelectorAll('[data-field]')).find(field => field.dataset.field === key);
+          if (!el) return;
+          if (el.type === 'checkbox') {
+            el.checked = !!val;
+          } else {
+            el.value = val;
+          }
+        });
+      });
+
+      // Auto-open the actions panel
+      const toggle = document.getElementById('actionsToggleBtn');
+      if (!toggle.classList.contains('open')) {
+        toggle.classList.add('open');
+        document.getElementById('actionsBody').classList.add('open');
+      }
+    }
+
+    updateActionsCount();
+    updateJsonPreview();
+  }
+
+  // Add action button
+  document.getElementById('addActionBtn').addEventListener('click', () => {
+    addActionRow('click');
+    // Auto-open the panel if closed
+    const toggle = document.getElementById('actionsToggleBtn');
+    if (!toggle.classList.contains('open')) {
+      toggle.classList.add('open');
+      document.getElementById('actionsBody').classList.add('open');
+    }
+  });
+
+  function addActionRow(type) {
+    const id = actionCounter++;
+    const list = document.getElementById('actionsList');
+    const row = document.createElement('div');
+    row.className = 'action-row';
+    row.id = `action-row-${id}`;
+    row.dataset.actionId = id;
+    renderActionRow(row, id, type);
+    list.appendChild(row);
+    updateActionsCount();
+    updateJsonPreview();
+  }
+
+  function renderActionRow(row, id, type) {
+    row.extraAction = {};
+    const def = ACTION_DEFS[type];
+    const typeOptions = Object.entries(ACTION_DEFS).map(([t, d]) =>
+      `<option value="${t}" ${t === type ? 'selected' : ''}>${t}</option>`
+    ).join('');
+
+    const stepNum = Array.from(document.querySelectorAll('.action-row')).indexOf(row);
+    const num = stepNum >= 0 ? stepNum : document.querySelectorAll('.action-row').length;
+
+    let fieldsHTML = '';
+    const allFields = [...def.fields, ...def.optional];
+    allFields.forEach(f => {
+      const meta = FIELD_META[f];
+      const isReq = def.fields.includes(f);
+
+      if (meta.type === 'checkbox') {
+        fieldsHTML += `<div class="action-field-check"><input type="checkbox" data-field="${f}" ${meta.defaultChecked ? 'checked' : ''}><label>${meta.label}</label></div>`;
+      } else if (meta.type === 'select') {
+        const opts = meta.options.map(o => `<option value="${o}">${o}</option>`).join('');
+        fieldsHTML += `<div class="action-field w-sm"><label>${meta.label}</label><select data-field="${f}">${opts}</select></div>`;
+      } else if (meta.type === 'textarea') {
+        fieldsHTML += `<div class="action-field flex-1"><label>${meta.label} ${isReq ? '<span class="req">*</span>' : ''}</label><textarea data-field="${f}" placeholder="${meta.placeholder}" rows="2"></textarea></div>`;
+      } else {
+        const cls = meta.flex ? 'flex-1' : 'w-sm';
+        fieldsHTML += `<div class="action-field ${cls}"><label>${meta.label} ${isReq ? '<span class="req">*</span>' : ''}</label><input type="${meta.type}" data-field="${f}" placeholder="${meta.placeholder}"></div>`;
+      }
+    });
+
+    row.innerHTML = `
+      <div class="action-row-header">
+        <button type="button" class="action-drag-handle" draggable="false" title="Drag to change execution order" aria-label="Drag action">&#x2637;</button>
+        <div class="action-step-num">${num + 1}</div>
+        <select class="action-type-select" data-id="${id}">${typeOptions}</select>
+        <div class="action-type-desc">${def.desc}</div>
+        <button type="button" class="action-move-btn move-up" title="Move up" aria-label="Move action up">&#8593;</button>
+        <button type="button" class="action-move-btn move-down" title="Move down" aria-label="Move action down">&#8595;</button>
+        <button type="button" class="action-remove-btn" title="Remove action">&times;</button>
+      </div>
+      ${allFields.length > 0 ? `<div class="action-fields">${fieldsHTML}</div>` : ''}
+    `;
+
+    // Wire type change
+    row.querySelector('.action-type-select').addEventListener('change', function() {
+      renderActionRow(row, id, this.value);
+      renumberSteps();
+      updateJsonPreview();
+    });
+
+    row.querySelector('.move-up').onclick = () => moveAction(row, row.previousElementSibling, false);
+    row.querySelector('.move-down').onclick = () => moveAction(row, row.nextElementSibling, true);
+    const grip = row.querySelector('.action-drag-handle');
+    grip.ondragstart = event => event.preventDefault();
+    grip.onpointerdown = event => {
+      if (event.button !== 0 || grip.disabled || jsonEditMode) return;
+      event.preventDefault();
+      finishActionDrag();
+      const box = row.getBoundingClientRect();
+      const ghost = row.cloneNode(true);
+      ghost.removeAttribute('id');
+      ghost.className = 'action-drag-preview';
+      ghost.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      ghost.setAttribute('aria-hidden', 'true');
+      Object.assign(ghost.style, {position:'fixed', left:box.left+'px', top:box.top+'px', width:box.width+'px',
+        padding:'12px 14px', background:'var(--bg-card)', border:'2px solid var(--accent)', borderRadius:'8px',
+        boxSizing:'border-box', pointerEvents:'none', opacity:'.9', zIndex:'9999'});
+      document.body.appendChild(ghost);
+      draggedAction = {row, ghost, pointerId:event.pointerId, offsetY:event.clientY-box.top, next:row.nextSibling};
+      row.classList.add('dragging');
+      document.body.setPointerCapture(event.pointerId);
+    };
+
+    // Wire remove
+    row.querySelector('.action-remove-btn').addEventListener('click', () => {
+      row.remove();
+      renumberSteps();
+      updateActionsCount();
+      updateJsonPreview();
+    });
+
+    // Wire field changes to update JSON preview
+    row.querySelectorAll('[data-field]').forEach(el => {
+      el.addEventListener('input', () => updateJsonPreview());
+      el.addEventListener('change', () => updateJsonPreview());
+    });
+  }
+
+  let draggedAction = null;
+  window.addEventListener('pointermove', event => {
+    const drag = draggedAction;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    event.preventDefault();
+    drag.ghost.style.top = (event.clientY - drag.offsetY) + 'px';
+    const list = document.getElementById('actionsList');
+    if (event.clientY < 60) window.scrollBy(0, -18);
+    else if (event.clientY > window.innerHeight - 60) window.scrollBy(0, 18);
+    const otherRows = Array.from(list.children).filter(row => row !== drag.row);
+    const before = otherRows.find(row => {
+      const box = row.getBoundingClientRect();
+      return event.clientY < box.top + box.height / 2;
+    });
+    if (drag.row.nextElementSibling !== (before || null)) {
+      list.insertBefore(drag.row, before || null);
+      renumberSteps();
+      updateJsonPreview();
+    }
+  }, {passive:false});
+  window.addEventListener('pointerup', event => {
+    if (draggedAction && event.pointerId === draggedAction.pointerId) finishActionDrag();
+  });
+  window.addEventListener('pointercancel', () => finishActionDrag(true));
+  window.addEventListener('blur', () => finishActionDrag(true));
+  window.addEventListener('keydown', event => { if (event.key === 'Escape') finishActionDrag(true); });
+  function finishActionDrag(cancel = false) {
+    const drag = draggedAction;
+    if (!drag) return;
+    draggedAction = null;
+    if (cancel) drag.row.parentNode.insertBefore(drag.row, drag.next?.parentNode === drag.row.parentNode ? drag.next : null);
+    drag.row.classList.remove('dragging');
+    drag.ghost.remove();
+    if (document.body.hasPointerCapture(drag.pointerId)) document.body.releasePointerCapture(drag.pointerId);
+    renumberSteps();
+    updateJsonPreview();
+  }
+  function moveAction(row, target, after) {
+    if (jsonEditMode || !target || row === target) return;
+    target.parentNode.insertBefore(row, after ? target.nextSibling : target);
+    renumberSteps();
+    updateJsonPreview();
+  }
+  function renumberSteps() {
+    const rows = Array.from(document.querySelectorAll('#actionsList .action-row'));
+    rows.forEach((row, i) => {
+      row.querySelector('.action-step-num').textContent = i + 1;
+      row.querySelector('.move-up').disabled = jsonEditMode || i === 0;
+      row.querySelector('.move-down').disabled = jsonEditMode || i === rows.length - 1;
+      const handle = row.querySelector('.action-drag-handle');
+      handle.disabled = jsonEditMode || rows.length < 2;
+      handle.draggable = false;
+      handle.title = jsonEditMode ? 'Switch off JSON edit mode to reorder the form actions' : 'Drag to change execution order';
+      handle.setAttribute('aria-label', 'Drag action ' + (i + 1));
+    });
+  }
+
+  function updateActionsCount() {
+    const count = document.querySelectorAll('#actionsList .action-row').length;
+    document.getElementById('actionsCountBadge').textContent = count;
+    renumberSteps();
+  }
+
+  function collectActions() {
+    const rows = document.querySelectorAll('.action-row');
+    if (rows.length === 0) return null;
+    const actions = [];
+    rows.forEach(row => {
+      const type = row.querySelector('.action-type-select').value;
+      const action = { ...row.extraAction, type };
+      row.querySelectorAll('[data-field]').forEach(el => {
+        const field = el.dataset.field;
+        delete action[field];
+        if (el.type === 'checkbox') {
+          // Only include if different from default
+          const meta = FIELD_META[field];
+          if (meta && meta.defaultChecked) {
+            if (!el.checked) action[field] = false;
+          } else {
+            if (el.checked) action[field] = true;
+          }
+        } else if (el.type === 'number') {
+          const v = parseFloat(el.value);
+          if (!isNaN(v)) action[field] = v;
+        } else if (el.tagName === 'SELECT') {
+          action[field] = el.value;
+        } else {
+          if (field === 'value') action[field] = el.value;
+          else if (el.value.trim()) action[field] = el.value.trim();
+        }
+      });
+      actions.push(action);
+    });
+    return actions.length > 0 ? actions : null;
+  }
+
+  // Toggle request body section visibility based on HTTP method
+  const tryMethodEl = document.getElementById('tryMethod');
+  const tryBodySection = document.getElementById('tryBodySection');
+  tryMethodEl.addEventListener('change', () => {
+    const m = tryMethodEl.value;
+    tryBodySection.style.display = ['POST', 'PUT', 'PATCH'].includes(m) ? 'block' : 'none';
+    updateJsonPreview();
+  });
+
+  function buildFullRequestBody() {
+    const url = document.getElementById('tryUrl').value.trim();
+    const method = document.getElementById('tryMethod').value || 'GET';
+    const renderMode = document.querySelector('input[name="renderMode"]:checked')?.value || 'auto';
+    const headful = document.getElementById('renderHeadful').checked;
+    const cacheEnabled = document.getElementById('cacheEnabled').checked;
+    const actions = collectActions();
+
+    const timeoutS = Number(document.getElementById('renderTimeout').value);
+    const renderObj = { ...appliedRequest.render, mode: renderMode, max_wait_ms: timeoutS * 1000 };
+    delete renderObj.headful;
+    delete renderObj.wait_for_selector;
+    if (headful) renderObj.headful = true;
+    const expectedResult = document.getElementById('expectedResultSelector').value.trim();
+    if (expectedResult) renderObj.wait_for_selector = expectedResult;
+
+    const reqBody = {
+      ...appliedRequest,
+      url,
+      render: renderObj,
+      cache: { ...appliedRequest.cache, enabled: cacheEnabled },
+      budgets: appliedRequest.budgets || { max_total_latency_ms: 600000, max_cost_tier: 'high' },
+    };
+    for (const field of ['method', 'strategy', 'body', 'actions', 'actions_strict', 'actions_replay_safe']) delete reqBody[field];
+    if (appliedRequest.headers) reqBody.headers = { ...appliedRequest.headers };
+
+    // Add method if not GET (default)
+    if (method !== 'GET') reqBody.method = method;
+
+    // Add forced strategy if selected
+    const strategy = document.getElementById('tryStrategy').value;
+    if (strategy) reqBody.strategy = strategy;
+
+    // Add body + Content-Type for POST/PUT/PATCH
+    if (['POST', 'PUT', 'PATCH'].includes(method)) {
+      const bodyText = document.getElementById('tryBody').value;
+      if (bodyText || appliedRequest.body !== undefined) {
+        reqBody.body = bodyText;
+        const contentType = document.getElementById('tryContentType').value;
+        reqBody.headers = { ...reqBody.headers };
+        for (const key of Object.keys(reqBody.headers)) if (key.toLowerCase() === 'content-type') delete reqBody.headers[key];
+        reqBody.headers['Content-Type'] = contentType;
+      }
+    }
+
+    if (actions) {
+      reqBody.actions = actions;
+      reqBody.actions_strict = document.getElementById('actionsStrict').checked;
+      if (document.getElementById('actionsReplaySafe').checked) reqBody.actions_replay_safe = true;
+    }
+    return reqBody;
+  }
+
+  function validateTryShape(body) {
+    const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    if (!object(body)) throw new Error('Request JSON must be an object.');
+    for (const key of ['render', 'cache', 'budgets', 'headers']) {
+      if (body[key] !== undefined && !object(body[key])) throw new Error(key + ' must be an object.');
+    }
+    if (body.url !== undefined && typeof body.url !== 'string') throw new Error('url must be a string.');
+    if (body.method !== undefined && !['GET','HEAD','POST','PUT','PATCH','DELETE'].includes(body.method)) throw new Error('Unsupported request method.');
+    if (body.strategy !== undefined && !Array.from(document.getElementById('tryStrategy').options).some(o => o.value === body.strategy)) throw new Error('Unknown strategy: ' + body.strategy);
+    if (body.render?.mode !== undefined && !['auto','always','never'].includes(body.render.mode)) throw new Error('Invalid render mode.');
+    if (body.actions !== undefined) {
+      if (!Array.isArray(body.actions) || body.actions.length > 20) throw new Error('actions must be an array of at most 20 actions.');
+      body.actions.forEach((a, i) => {
+        if (!object(a) || !Object.hasOwn(ACTION_DEFS, a.type)) throw new Error('Unknown action type at action ' + (i + 1));
+      });
+    }
+  }
+
+  function readTryRequest() {
+    let body;
+    if (jsonEditMode) {
+      try { body = JSON.parse(document.getElementById('jsonEditorArea').value); }
+      catch (e) { throw new Error('Invalid request JSON: ' + e.message); }
+    } else body = buildFullRequestBody();
+    validateTryShape(body);
+    let url;
+    try { url = new URL(body.url); } catch { throw new Error('Enter a complete http:// or https:// URL.'); }
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('URL must use http:// or https://.');
+    const budget = body.budgets?.max_total_latency_ms;
+    if (budget !== undefined && (!Number.isFinite(budget) || budget < 1 || budget > 1800000)) throw new Error('Total budget must be between 1 and 1800000 milliseconds.');
+    const wait = body.render?.max_wait_ms;
+    if (wait !== undefined && (!Number.isFinite(wait) || wait < 1000 || wait > 120000)) throw new Error('Render timeout must be between 1 and 120 seconds.');
+    (body.actions || []).forEach((a, i) => {
+      const label = 'Action ' + (i + 1) + ': ';
+      if (['click','fill','select','wait_for_selector'].includes(a.type) && (typeof a.selector !== 'string' || !a.selector.trim())) throw new Error(label + 'enter a selector.');
+      if (['fill','select'].includes(a.type) && typeof a.value !== 'string') throw new Error(label + 'value must be a string (empty is allowed).');
+    });
+    return body;
+  }
+
+  function describeTryExecution(body) {
+    const mode = body.strategy
+      ? `Forced strategy ${body.strategy}: automatic fallback is disabled.`
+      : body.actions_replay_safe === true
+        ? 'Auto may repeat this explicitly approved read-only search on another strategy; expected results must appear. Not for pagination or writes.'
+      : (body.actions?.length || !['GET', 'HEAD'].includes(body.method || 'GET'))
+        ? 'Auto selects one eligible strategy; actions and target writes are not replayed through other strategies.'
+        : 'Auto can fall back through eligible strategies within the request budget.';
+    const timing = body.render?.max_wait_ms ? ` Browser limit: ${body.render.max_wait_ms / 1000}s, including startup, navigation and actions.` : '';
+    return mode + timing + ' Validate the expected records and page number; HTTP 200 alone is not an extraction check.';
+  }
+
+  function describeNonJsonResponse(status, contentType, trace, ray) {
+    const ids = [trace ? `Crawler trace: ${trace}.` : 'No crawler trace header was received.', ray ? `Gateway reference: ${ray}.` : ''].filter(Boolean).join(' ');
+    return `HTTP ${status}: the public endpoint returned ${contentType || 'an unspecified content type'} instead of crawler JSON. The crawler error and attempt details are unavailable in this response; it does not show whether the browser opened the target. ${ids} Check the request logs before retrying actions.`;
+  }
+
+  function updateJsonPreview() {
+    let body;
+    try { body = jsonEditMode ? JSON.parse(document.getElementById('jsonEditorArea').value) : buildFullRequestBody(); validateTryShape(body); }
+    catch (e) { document.getElementById('tryExecutionNote').textContent = 'Request needs correction: ' + e.message; return; }
+    document.getElementById('tryExecutionNote').textContent = (jsonEditMode ? 'JSON edit mode: Fetch sends the editor contents. ' : '') + describeTryExecution(body);
+    const previewBox = document.getElementById('jsonPreviewBox');
+    if (previewBox.classList.contains('open')) {
+      previewBox.innerHTML = syntaxHighlight(body);
+    }
+  }
+
+  // Also update preview when URL or options change
+  ['tryUrl', 'tryMethod', 'tryBody', 'tryContentType', 'tryStrategy', 'renderHeadful', 'cacheEnabled', 'actionsStrict', 'actionsReplaySafe', 'expectedResultSelector', 'renderTimeout'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => updateJsonPreview());
+    if (el) el.addEventListener('change', () => updateJsonPreview());
+  });
+  document.querySelectorAll('input[name="renderMode"]').forEach(el => {
+    el.addEventListener('change', () => updateJsonPreview());
+  });
+
+  // --- Try It ---
+  document.getElementById('tryBtn').onclick = async () => {
+    const btn = document.getElementById('tryBtn');
+    if (btn.disabled) return;
+    const resultSection = document.getElementById('tryResultSection');
+    const statsSection = document.getElementById('tryStatsSection');
+
+    btn.disabled = true;
+    btn.innerHTML = '<div class="status-dot" style="background:white;animation:pulse 1s infinite"></div> Fetching...';
+
+    document.getElementById('tryResponseEmpty').style.display = 'none';
+    resultSection.style.display = 'block';
+    statsSection.style.display = 'none';
+    document.getElementById('tryResultJsonPre').textContent = 'Loading...';
+    document.getElementById('tryResultHtmlPre').textContent = '';
+    const preview = document.getElementById('tryResultIframe');
+    preview.removeAttribute('srcdoc');
+    preview.src = 'about:blank';
+    document.querySelector('[data-result-tab="json"]').click();
+    let clientTimeoutMs = 780000;
+    let timeoutId;
+    let requestSent = false;
+
+    try {
+      const reqBody = readTryRequest();
+
+      // The client timeout MUST always exceed the server's response deadline
+      // (budget + API_RESPONSE_BUFFER_MS), otherwise the UI would abort and show a
+      // failure while the backend waterfall is still running. We add the server
+      // buffer plus extra client headroom so the UI always waits for the server's
+      // real JSON response (success, failure, or 504).
+      document.getElementById('tryExecutionNote').textContent = describeTryExecution(reqBody);
+      const serverBudgetMs = reqBody.budgets?.max_total_latency_ms || 600000;
+      const serverBufferMs = 120000; // mirrors server API_RESPONSE_BUFFER_MS default
+      const clientExtraMs = 60000;   // extra headroom so the UI never beats the server
+      clientTimeoutMs = serverBudgetMs + serverBufferMs + clientExtraMs;
+      const controller = new AbortController();
+      timeoutId = setTimeout(() => controller.abort(), clientTimeoutMs);
+
+      requestSent = true;
+      const res = await fetch('/v1/fetch/html', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': '%%DASHBOARD_API_KEY%%'
+        },
+        body: JSON.stringify(reqBody),
+        signal: controller.signal,
+      });
+
+      // Guard against non-JSON responses (e.g. auth redirect to login page)
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        await res.body?.cancel();
+        throw new Error(describeNonJsonResponse(res.status, contentType, res.headers.get('x-fgx-trace-id'), res.headers.get('cf-ray')));
+      }
+
+      let data;
+      try { data = await res.json(); }
+      catch (error) {
+        if (error.name === 'AbortError') throw error;
+        throw new Error(`HTTP ${res.status}: the response body was empty, incomplete or invalid JSON. Check the request logs before retrying actions.`);
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(`HTTP ${res.status}: expected a crawler JSON object.`);
+
+      // Update JSON result view
+      document.getElementById('tryResultJsonPre').innerHTML = syntaxHighlight(data);
+
+      // Always show stats if we got a structured response (success or error)
+      if (data.retrieval || data.status_code || data.error) {
+        statsSection.style.display = 'block';
+        renderTryStats(data);
+      }
+
+      if (data.html) {
+        // Success response
+        document.getElementById('tryResultHtmlPre').textContent = data.html;
+        const iframe = document.getElementById('tryResultIframe');
+        iframe.srcdoc = data.html;
+      } else {
+        // Error response
+        const errMsg = data.error?.message || data.error?.code || 'No HTML returned';
+        document.getElementById('tryResultHtmlPre').textContent = errMsg;
+        document.getElementById('tryResultIframe').removeAttribute('srcdoc');
+        document.getElementById('tryResultIframe').src = 'about:blank';
+      }
+
+    } catch (e) {
+      const msg = e.name === 'AbortError' ? `Timed out waiting for the complete response after ${Math.round(clientTimeoutMs / 1000)} seconds. Check the request logs before retrying actions.` : e.message;
+      document.getElementById('tryResultJsonPre').textContent = (requestSent ? 'Error: ' : 'Request not sent: ') + msg;
+    } finally {
+      clearTimeout(timeoutId);
+      btn.disabled = false;
+      btn.textContent = 'Fetch';
+    }
+  };
+
+  function renderTryStats(data) {
+    const grid = document.getElementById('tryStatsGrid');
+    const sa = data.site_analysis || {};
+    const ret = data.retrieval || {};
+    const err = data.error || null;
+    const diff = ['easy', 'moderate', 'hard', 'very_hard'].includes(sa.difficulty) ? sa.difficulty : 'unknown';
+    const totalMs = ret.timings_ms?.total || 0;
+    const statusCode = data.status_code || ret.status_code || (err ? 'ERR' : '?');
+
+    document.getElementById('tryDifficultyBadge').innerHTML =
+      `<span class="difficulty-${diff}">Difficulty: ${diff.toUpperCase()}</span>`;
+
+    const cacheStatus = data.cache?.status || '';
+    const cacheCard = cacheStatus ? `
+      <div class="stat-card">
+        <div class="stat-label">Cache</div>
+        <div class="stat-value ${cacheStatus === 'HIT' ? 'success' : 'warning'}" style="font-size:18px">${escapeHtml(cacheStatus)}</div>
+        ${cacheStatus === 'HIT' && data.cache.age_seconds != null ? `<div class="stat-sub">${escapeHtml(data.cache.age_seconds)}s ago</div>` : ''}
+      </div>
+    ` : '';
+
+    const errorCard = err ? `
+      <div class="stat-card" style="grid-column:span 2;border-color:var(--danger)">
+        <div class="stat-label" style="color:var(--danger)">Error</div>
+        <div class="stat-value danger" style="font-size:14px;word-break:break-word">${escapeHtml(err.code || 'UNKNOWN')}</div>
+        <div class="stat-sub" style="color:var(--text-dim);font-size:12px;margin-top:4px;word-break:break-word">${escapeHtml(err.message || '')}</div>
+      </div>
+    ` : '';
+
+    grid.innerHTML = `
+      ${errorCard}
+      <div class="stat-card">
+        <div class="stat-label">HTTP Status</div>
+        <div class="stat-value ${statusCode === 200 ? 'success' : 'danger'}">${escapeHtml(statusCode)}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Strategy</div>
+        <div class="stat-value info" style="font-size:16px">${escapeHtml(ret.strategy || 'N/A')}</div>
+        <div class="stat-sub">${ret.strategy ? (ret.rendered ? 'Browser rendered' : 'HTTP only') : ''}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Proxy</div>
+        <div class="stat-value ${ret.proxy_type === 'residential' ? 'warning' : ret.proxy_type === 'datacenter' ? 'info' : ''}" style="font-size:16px">${ret.proxy_type === 'residential' ? 'Residential' : ret.proxy_type === 'datacenter' ? 'Datacenter' : 'Direct'}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Latency</div>
+        <div class="stat-value">${escapeHtml(totalMs ? totalMs + 'ms' : 'N/A')}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Attempts</div>
+        <div class="stat-value">${escapeHtml(ret.attempts || 0)}</div>
+      </div>
+      ${cacheCard}
+      <div class="stat-card">
+        <div class="stat-label">Response Size</div>
+        <div class="stat-value">${data.html ? (data.html.length / 1024).toFixed(1) + ' KB' : '0'}</div>
+      </div>
+    `;
+
+    // Actions Result
+    const ar = data.actions_result;
+    if (ar) {
+      const allOk = ar.failed === 0;
+      grid.innerHTML += `
+        <div class="stat-card" style="grid-column:span 2">
+          <div class="stat-label">Actions</div>
+          <div class="stat-value ${allOk ? 'success' : 'danger'}" style="font-size:16px">${escapeHtml(ar.completed)}/${escapeHtml(ar.total_actions)} OK</div>
+          <div class="stat-sub">${escapeHtml(ar.total_duration_ms)}ms total</div>
+          <div style="margin-top:8px;font-size:12px;font-family:var(--mono)">
+            ${(Array.isArray(ar.steps) ? ar.steps : []).filter(s => s && typeof s === 'object').map(s => `<div style="display:flex;gap:8px;padding:3px 0;border-top:1px solid var(--border)">
+              <span style="color:var(--text-dim)">#${escapeHtml(s.step)}</span>
+              <span style="min-width:120px">${escapeHtml(s.type)}</span>
+              <span style="color:${s.success ? 'var(--success)' : 'var(--danger)'}">${s.success ? 'OK' : 'FAIL'}</span>
+              <span style="color:var(--text-dim)">${escapeHtml(s.duration_ms)}ms</span>
+              ${s.error ? `<span style="color:var(--danger);font-size:11px">${escapeHtml(s.error)}</span>` : ''}
+              ${s.return_value !== undefined ? `<span style="color:var(--info);font-size:11px">= ${escapeHtml(JSON.stringify(s.return_value).substring(0,80))}</span>` : ''}
+            </div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Site Analysis
+    const analysisEl = document.getElementById('trySiteAnalysis');
+    if (sa.difficulty) {
+      const signals = Array.isArray(sa.signals) ? sa.signals : [];
+      const factors = Array.isArray(sa.factors) ? sa.factors : [];
+      analysisEl.innerHTML = `
+        <div class="analysis-grid">
+          <div class="analysis-card">
+            <div class="analysis-card-title">Anti-Bot Detection</div>
+            <div class="detail-kv"><span class="detail-kv-key">Provider</span><span class="detail-kv-val">${escapeHtml(sa.antibot_provider || 'None detected')}</span></div>
+            <div class="detail-kv"><span class="detail-kv-key">Challenge</span><span class="detail-kv-val">${escapeHtml(sa.challenge_detected ? (sa.challenge_type || 'Yes') : 'None')}</span></div>
+            <div class="detail-kv"><span class="detail-kv-key">Score</span><span class="detail-kv-val">${escapeHtml(sa.difficulty_score)}/100</span></div>
+          </div>
+          <div class="analysis-card">
+            <div class="analysis-card-title">Signals & Factors</div>
+            <ul class="signal-list">
+              ${signals.map(s => `<li><div class="signal-dot red"></div> ${escapeHtml(s)}</li>`).join('')}
+              ${factors.map(f => `<li><div class="signal-dot yellow"></div> ${escapeHtml(f)}</li>`).join('')}
+              ${signals.length === 0 && factors.length === 0 ? '<li><div class="signal-dot green"></div> No bot protection signals detected</li>' : ''}
+            </ul>
+          </div>
+        </div>
+      `;
+    } else {
+      analysisEl.innerHTML = '';
+    }
+  }
+
+  function syntaxHighlight(json) {
+    if (typeof json != 'string') json = JSON.stringify(json, undefined, 2);
+    json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+      var cls = 'number';
+      if (/^"/.test(match)) {
+        if (/:$/.test(match)) {
+          cls = 'key';
+        } else {
+          cls = 'string';
+        }
+      } else if (/true|false/.test(match)) {
+        cls = 'boolean';
+      } else if (/null/.test(match)) {
+        cls = 'null';
+      }
+      return '<span class="' + cls + '">' + match + '</span>';
+    });
+  }
+
+  // --- Initialization ---
+  document.getElementById('refreshInterval').addEventListener('change', (e) => {
+    state.refreshInterval = parseInt(e.target.value);
+    clearInterval(state.refreshTimer);
+    if (state.refreshInterval > 0) {
+      state.refreshTimer = setInterval(loadAll, state.refreshInterval);
+    }
+  });
+
+  document.getElementById('domainSearchInput').addEventListener('input', () => {
+    // Debounce
+    domainOffset = 0;
+    ++domainRequest;
+    clearTimeout(state.domainDebounce);
+    state.domainDebounce = setTimeout(loadDomains, 300);
+  });
+
+  // Start
+  initTabs();
+  loadAll();
+  state.refreshTimer = setInterval(loadAll, state.refreshInterval);
+
+</script>
+
+</body>
+</html>
