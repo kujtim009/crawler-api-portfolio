@@ -92,7 +92,7 @@ export interface RetrievalMetadata {
   rendered: boolean;
   proxy_used: boolean;
   proxy_type: 'none' | 'datacenter' | 'residential';
-  browser_engine?: 'playwright-chromium' | 'playwright-firefox';
+  browser_engine?: 'playwright-chromium' | 'playwright-firefox' | 'puppeteer-chromium' | 'scrapling-chromium';
   attempts: number;
   timings_ms?: FetchTimings;
 }
@@ -158,6 +158,13 @@ export type FetchResponse = FetchSuccessResponse | FetchErrorResponse;
 export const strategyNames = [
   'http_fetch',
   'http_fetch_dc_proxy',
+  'render_fetch',
+  'render_fetch_dc_proxy',
+  'render_fetch_res_proxy',
+  'headful_render',
+  'headful_render_res_proxy',
+  'scrapling_render_res_proxy',
+  'scrapling_headful_res_proxy',
   'playwright_chromium',
   'playwright_chromium_dc_proxy',
   'playwright_chromium_res_proxy',

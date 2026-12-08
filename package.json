@@ -9,12 +9,12 @@
     "start": "node dist/index.js",
     "worker": "node dist/worker.js",
     "dev": "nodemon --exec ts-node src/index.ts",
-    "test": "jest --runInBand",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
     "generate-key": "ts-node src/utils/generate-key.ts",
     "docs:build": "node scripts/build-docs.cjs",
     "docs:check": "node scripts/build-docs.cjs --check",
     "docs:test": "npm run docs:check && node scripts/test-docs.cjs",
-    "test:browser": "jest --runInBand tests/playwright-actions.test.ts tests/browser-retrieval.test.ts"
+    "test:browser": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand tests/playwright-actions.test.ts tests/browser-retrieval.test.ts tests/puppeteer-retrieval.test.ts tests/scrapling-retrieval.test.ts"
   },
   "license": "ISC",
   "type": "commonjs",
@@ -27,6 +27,7 @@
     "helmet": "8.3.0",
     "pg": "8.23.0",
     "playwright": "1.63.0",
+    "puppeteer-core": "25.11.0",
     "winston": "^3.19.0"
   },
   "devDependencies": {

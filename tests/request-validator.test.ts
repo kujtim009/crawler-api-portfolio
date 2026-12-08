@@ -81,6 +81,13 @@ describe('Request Validator', () => {
   it.each([
     'http_fetch',
     'http_fetch_dc_proxy',
+    'render_fetch',
+    'render_fetch_dc_proxy',
+    'render_fetch_res_proxy',
+    'headful_render',
+    'headful_render_res_proxy',
+    'scrapling_render_res_proxy',
+    'scrapling_headful_res_proxy',
     'playwright_chromium',
     'playwright_chromium_dc_proxy',
     'playwright_chromium_res_proxy',

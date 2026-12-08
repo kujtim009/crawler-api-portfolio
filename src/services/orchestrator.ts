@@ -6,12 +6,14 @@ import {
   FetchSuccessResponse,
   FetchErrorResponse,
   StrategyResult,
+  RetrievalMetadata,
   StrategyName,
   SessionContext,
   SiteAnalysisResult,
 } from '../types';
 import { validateUrl, UrlValidationError, ValidatedUrl } from './url-validator';
 import { httpFetch } from '../strategies/http-fetch';
+import { scraplingEnabled, scraplingFetch } from '../strategies/scrapling-fetch';
 import { playwrightFetch } from '../strategies/playwright-fetch';
 import { looksLikeInteractiveChallenge, analyzeSite } from './challenge-detector';
 import { normalizeResult, isSuccessfulHtml, isSoftBlocked, needsJavaScriptRendering } from './result-normalizer';
@@ -68,23 +70,28 @@ interface StrategyDef {
   rendered: boolean;
   proxyUsed: boolean;
   proxyType: 'none' | 'datacenter' | 'residential';
-  browserEngine?: 'playwright-chromium' | 'playwright-firefox';
+  browserEngine?: RetrievalMetadata['browser_engine'];
   /** Effective proxy URL this strategy connects through ('' = direct). Persisted to
    *  the session on success so the binding can be reported and reused. */
   proxyUrl: string;
   execute: (request: FetchRequest, sessionContext?: SessionContext, pinnedIp?: string) => Promise<StrategyResult>;
 }
 
+function supportsScraplingRequest(request: FetchRequest): boolean {
+  return (request.method ?? 'GET') === 'GET' && request.body === undefined
+    && Object.keys(request.headers ?? {}).length === 0;
+}
+
 function buildStrategies(request: FetchRequest, proxyFlowKey: string): StrategyDef[] {
   const strategies: StrategyDef[] = [];
   const renderMode = request.render?.mode || 'auto';
-  const hasDcProxy = !!config.proxyDc;
 
   // Sticky proxy binding: a session should keep the same exit IP across requests.
   // If dedicated sticky BPM ports are configured, route session requests through
   // them so the IP is held; otherwise fall back to the normal rotating ports.
   const isSession = !!request.session_id;
   const dcProxy = isSession && config.proxyDcSticky ? config.proxyDcSticky : config.proxyDc;
+  const hasDcProxy = !!dcProxy;
   const resProxy = residentialProxy(proxyFlowKey, isSession);
   const hasResProxy = !!resProxy;
 
@@ -113,11 +120,20 @@ function buildStrategies(request: FetchRequest, proxyFlowKey: string): StrategyD
   }
 
   if (renderMode === 'never') return strategies;
-  function addBrowser(name: StrategyName, engine: 'chromium' | 'firefox', proxyType: StrategyDef['proxyType'], proxyUrl = '') {
+  function addBrowser(name: StrategyName, engine: 'chromium' | 'firefox' | 'puppeteer' | 'scrapling',
+    proxyType: StrategyDef['proxyType'], proxyUrl = '', headful = false) {
+    const browserEngine = engine === 'puppeteer' ? 'puppeteer-chromium'
+      : engine === 'scrapling' ? 'scrapling-chromium' : `playwright-${engine}` as const;
     strategies.push({
       name, rendered: true, costTier: proxyType === 'none' ? 'medium' : 'high',
-      proxyUsed: !!proxyUrl, proxyType, proxyUrl, browserEngine: `playwright-${engine}`,
-      execute: (req, sessionContext) => playwrightFetch(req, { browserEngine: engine, proxyUrl, sessionContext }),
+      proxyUsed: !!proxyUrl, proxyType, proxyUrl, browserEngine,
+      execute: (req, sessionContext) => {
+        const scoped: FetchRequest = headful
+          ? { ...req, render: { ...req.render, mode: req.render?.mode ?? 'always', headful: true } }
+          : req;
+        if (engine === 'scrapling') return scraplingFetch(scoped, { proxyUrl, sessionContext });
+        return playwrightFetch(scoped, { browserEngine: engine, proxyUrl, sessionContext });
+      },
     });
   }
   addBrowser('playwright_chromium', 'chromium', 'none');
@@ -126,6 +142,17 @@ function buildStrategies(request: FetchRequest, proxyFlowKey: string): StrategyD
   if (hasResProxy) {
     addBrowser('playwright_chromium_res_proxy', 'chromium', 'residential', resProxy);
     addBrowser('playwright_firefox_res_proxy', 'firefox', 'residential', resProxy);
+  }
+  addBrowser('render_fetch', 'puppeteer', 'none');
+  if (hasDcProxy) addBrowser('render_fetch_dc_proxy', 'puppeteer', 'datacenter', dcProxy);
+  if (hasResProxy) addBrowser('render_fetch_res_proxy', 'puppeteer', 'residential', resProxy);
+  addBrowser('headful_render', 'puppeteer', 'none', '', true);
+  if (hasResProxy) {
+    addBrowser('headful_render_res_proxy', 'puppeteer', 'residential', resProxy, true);
+    if (scraplingEnabled() && supportsScraplingRequest(request)) {
+      addBrowser('scrapling_render_res_proxy', 'scrapling', 'residential', resProxy);
+      addBrowser('scrapling_headful_res_proxy', 'scrapling', 'residential', resProxy, true);
+    }
   }
   return strategies;
 }
@@ -320,9 +347,12 @@ async function fetchHtmlInner(request: FetchRequest, traceId: string, tenant: st
       const forced = allStrategies.find(s => s.name === request.strategy);
       if (!forced) {
         if (sessionContext && request.session_id) releaseSession(sessionStoreId!);
-        return makeError(traceId, request.url, 'INVALID_REQUEST',
-          `Strategy "${request.strategy}" is unavailable. Check the configured proxy endpoint.`
-        );
+        let reason = `Strategy "${request.strategy}" is unavailable. Check the configured proxy endpoint.`;
+        if (request.strategy.startsWith('scrapling_')) {
+          if (!scraplingEnabled()) reason = 'Scrapling is disabled. Install the optional Python dependencies and enable SCRAPLING_ENABLED.';
+          else if (!supportsScraplingRequest(request)) reason = 'Scrapling supports an initial GET with no custom headers or request body. Form submission through page actions is supported.';
+        }
+        return makeError(traceId, request.url, 'INVALID_REQUEST', reason);
       }
       if (!forced.rendered && needsBrowser) return makeError(traceId, request.url, 'INVALID_REQUEST', 'Actions, readiness selectors and network capture require a rendered strategy.');
       filteredStrategies = [forced];

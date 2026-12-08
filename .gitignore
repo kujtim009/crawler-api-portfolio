@@ -21,3 +21,6 @@ diagnostics/
 *.sql.gz
 *-Access-Handoff-*
 worker.env
+.venv/
+__pycache__/
+*.pyc

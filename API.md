@@ -44,17 +44,30 @@ Send a JSON object to **POST `/v1/fetch/html`**. Nested fields below use dot not
 
 ## Strategies and proxies
 
-An explicit strategy runs only that strategy. Proxy variants require a configured route on the executing machine. A browser with a visible window uses the same strategy name with `render.headful: true`.
+Set `strategy` to a name from the table to run that strategy directly. Omit the field for automatic selection. Proxy variants require a configured route on the machine executing the request. Strategies marked “visible” open a browser window and require a display. For other Puppeteer and Playwright strategies, set `render.headful` to `true` to open a visible window.
 
 | Strategy | Transport | Route |
 | --- | --- | --- |
 | `http_fetch` | HTTP client | Direct |
 | `http_fetch_dc_proxy` | HTTP client | Datacenter |
-| `playwright_chromium` | Chromium | Direct |
-| `playwright_chromium_dc_proxy` | Chromium | Datacenter |
-| `playwright_chromium_res_proxy` | Chromium | Residential |
-| `playwright_firefox` | Firefox | Direct |
-| `playwright_firefox_res_proxy` | Firefox | Residential |
+| `render_fetch` | Puppeteer / Chromium | Direct |
+| `render_fetch_dc_proxy` | Puppeteer / Chromium | Datacenter |
+| `render_fetch_res_proxy` | Puppeteer / Chromium | Residential |
+| `headful_render` | Puppeteer / Chromium, visible | Direct |
+| `headful_render_res_proxy` | Puppeteer / Chromium, visible | Residential |
+| `scrapling_render_res_proxy` | Scrapling DynamicFetcher / Chromium | Residential |
+| `scrapling_headful_res_proxy` | Scrapling DynamicFetcher / Chromium, visible | Residential |
+| `playwright_chromium` | Playwright / Chromium | Direct |
+| `playwright_chromium_dc_proxy` | Playwright / Chromium | Datacenter |
+| `playwright_chromium_res_proxy` | Playwright / Chromium | Residential |
+| `playwright_firefox` | Playwright / Firefox | Direct |
+| `playwright_firefox_res_proxy` | Playwright / Firefox | Residential |
+
+Puppeteer launches standard Chromium and the action runner connects over the Chrome DevTools Protocol. This gives the Puppeteer strategies the same actions, cookie handling, and network capture as the Playwright strategies.
+
+Scrapling is optional. Install the dependencies in `scripts/scrapling-requirements.txt` into a Python virtual environment. On each executing worker, set `SCRAPLING_PYTHON` to that environment’s Python executable and `SCRAPLING_ENABLED=true`. Install Chromium with `npx playwright install chromium`, or set `SCRAPLING_EXECUTABLE_PATH` to the desired Chromium executable. Configure a residential proxy for the two Scrapling routes. The initial navigation supports GET with no custom headers or request body. A page action can submit a form using POST. Automatic selection skips these adapters for incompatible initial requests.
+
+If verification blocks a request, the waterfall stops and returns a typed challenge error. See [Errors and retry decisions](#errors-and-retry-decisions).
 
 ## Examples
 

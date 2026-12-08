@@ -28,13 +28,17 @@ async function main(){
     }
     assert(examples>=4);
     const types=fs.readFileSync('src/types/index.ts','utf8');
-    for(const name of strategyNames)assert(docs.includes(`<code>${name}</code>`),`Undocumented strategy: ${name}`);
+    const strategyTable = page.locator('section[data-section="strategies-and-proxies"] tbody tr td:first-child code');
+    assert.deepEqual((await strategyTable.allTextContents()).sort(), [...strategyNames].sort(), 'API reference must list exactly the supported strategies');
     const errorCodes=types.split('export type ErrorCode =')[1].split(';')[0];
     for(const [,code] of errorCodes.matchAll(/'([^']+)'/g))assert(docs.includes(`<code>${code}</code>`),`Undocumented error: ${code}`);
     const dashboard=fs.readFileSync('src/public/dashboard.html','utf8');
     const strategySelector=dashboard.match(/<select id="tryStrategy"[^>]*>([\s\S]*?)<\/select>/)[1];
     const choices=[...strategySelector.matchAll(/<option value="([^"]+)"/g)].map(option=>option[1]);
     assert.deepEqual(choices.sort(),[...strategyNames].sort(),'Try It must list exactly the supported strategies');
+    const logSelector = dashboard.match(/<select id="logFilterStrategy"[^>]*>([\s\S]*?)<\/select>/)[1];
+    const filters = [...logSelector.matchAll(/<option value="([^"]+)"/g)].map(option => option[1]);
+    assert.deepEqual(filters.sort(), [...strategyNames, 'waterfall_timeout', 'waterfall_error'].sort(), 'Logs must filter every selectable strategy');
     await page.locator('.copy').first().click();assert.equal((await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n'),await page.locator('pre code').first().textContent());
     const sections=await page.locator('main section').count();assert(sections>1);
     await page.locator('#docs-search').fill('idempotency_key');assert.match(await page.locator('#search-status').innerText(),/matching sections?/);assert(await page.locator('main section:visible').count()<sections);

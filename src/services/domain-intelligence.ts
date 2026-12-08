@@ -354,6 +354,13 @@ export async function clearDomainIntel(domain: string): Promise<void> {
 const STRATEGY_TIER_MAP: Record<string, number> = {
   http_fetch: 1,
   http_fetch_dc_proxy: 2,
+  render_fetch: 3,
+  render_fetch_dc_proxy: 4,
+  render_fetch_res_proxy: 5,
+  headful_render: 9,
+  headful_render_res_proxy: 11,
+  scrapling_render_res_proxy: 18,
+  scrapling_headful_res_proxy: 19,
   playwright_chromium: 13,
   playwright_chromium_dc_proxy: 14,
   playwright_chromium_res_proxy: 15,
@@ -363,12 +370,23 @@ const STRATEGY_TIER_MAP: Record<string, number> = {
 
 /** Strategies that use browser rendering */
 const RENDER_STRATEGIES = new Set([
+  'render_fetch',
+  'render_fetch_dc_proxy',
+  'render_fetch_res_proxy',
+  'headful_render',
+  'headful_render_res_proxy',
+  'scrapling_render_res_proxy',
+  'scrapling_headful_res_proxy',
   'playwright_chromium', 'playwright_chromium_dc_proxy', 'playwright_chromium_res_proxy',
   'playwright_firefox', 'playwright_firefox_res_proxy',
 ]);
 
 /** Strategies that use residential proxy */
 const RESIDENTIAL_STRATEGIES = new Set([
+  'render_fetch_res_proxy',
+  'headful_render_res_proxy',
+  'scrapling_render_res_proxy',
+  'scrapling_headful_res_proxy',
   'playwright_chromium_res_proxy', 'playwright_firefox_res_proxy',
 ]);
 

@@ -1,0 +1,2 @@
+# 0.4.15 exposes the standard DynamicFetcher used by this adapter.
+scrapling[fetchers]==0.4.15

@@ -1,4 +1,4 @@
-import { chromium, firefox, Browser, Page, Response } from 'playwright';
+import { chromium, firefox, Page, Response } from 'playwright';
 import { config } from '../config';
 import { FetchRequest, SessionContext, StrategyResult } from '../types';
 import { errMsg } from '../utils/logger';
@@ -16,14 +16,14 @@ import { runRenderer } from '../services/renderer-pool';
 import { isSoftBlocked } from '../services/result-normalizer';
 
 interface BrowserOptions {
-  browserEngine?: 'chromium' | 'firefox';
+  browserEngine?: 'chromium' | 'firefox' | 'puppeteer';
   proxyUrl?: string;
   sessionContext?: SessionContext;
 }
-const browsers = new Set<Browser>();
+const closeActiveBrowsers = new Set<() => Promise<void>>();
 
 export async function closePlaywrightBrowsers(): Promise<void> {
-  await Promise.all(Array.from(browsers, browser => browser.close().catch(() => {})));
+  await Promise.all(Array.from(closeActiveBrowsers, close => close()));
 }
 
 export function playwrightFetch(request: FetchRequest, options: BrowserOptions = {}): Promise<StrategyResult> {
@@ -31,18 +31,50 @@ export function playwrightFetch(request: FetchRequest, options: BrowserOptions =
     render(scoped, options, endpoint!), { signal: scoped.signal, deadlineAt: scoped.deadlineAt, guardTargets: true }));
 }
 
-async function render(request: FetchRequest, options: BrowserOptions, endpoint: string): Promise<StrategyResult> {
-  const start = Date.now();
-  const isFirefox = options.browserEngine === 'firefox';
-  const browser = await (isFirefox ? firefox : chromium).launch({
+async function launchBrowser(request: FetchRequest, engine: BrowserOptions['browserEngine'], endpoint: string) {
+  const isFirefox = engine === 'firefox';
+  const proxy = { server: endpoint, bypass: isFirefox ? '' : '<-loopback>' };
+  const args = browserBackgroundArgs(['--force-webrtc-ip-handling-policy=disable_non_proxied_udp']);
+  const common = {
     headless: !request.render?.headful,
     timeout: remainingMs(request, config.rendererTimeoutMs),
-    proxy: { server: endpoint, bypass: isFirefox ? '' : '<-loopback>' },
+  };
+  if (engine === 'puppeteer') {
+    // Stock Chromium is launched by Puppeteer. Attach the shared page/action
+    // runner over CDP so capture and session semantics match the other engines.
+    const puppeteer = await import('puppeteer-core');
+    const owner = await puppeteer.launch({
+      ...common, executablePath: chromium.executablePath(), defaultViewport: null,
+      args: [...args, '--proxy-server=' + endpoint, '--proxy-bypass-list=<-loopback>'],
+      handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
+      signal: request.signal,
+    });
+    try {
+      const browser = await chromium.connectOverCDP(owner.wsEndpoint(), { timeout: remainingMs(request, config.rendererTimeoutMs) });
+      const close = async () => {
+        try { await browser.close(); } finally { await owner.close(); }
+      };
+      return { browser, close, proxy };
+    } catch (error) {
+      await owner.close().catch(() => {});
+      throw error;
+    }
+  }
+  const browser = await (isFirefox ? firefox : chromium).launch({
+    ...common, proxy,
     ...(isFirefox ? { firefoxUserPrefs: { 'network.proxy.no_proxies_on': '', 'network.proxy.allow_hijacking_localhost': true, 'media.peerconnection.enabled': false } }
-      : { args: browserBackgroundArgs(['--force-webrtc-ip-handling-policy=disable_non_proxied_udp']) }),
+      : { args }),
   });
-  browsers.add(browser);
-  const unbind = onAbort(request.signal, () => { void browser.close().catch(() => {}); });
+  return { browser, close: () => browser.close(), proxy: undefined };
+}
+
+async function render(request: FetchRequest, options: BrowserOptions, endpoint: string): Promise<StrategyResult> {
+  const start = Date.now();
+  const launched = await launchBrowser(request, options.browserEngine, endpoint);
+  let closing: Promise<void> | undefined;
+  const close = () => closing ??= launched.close().catch(() => {});
+  closeActiveBrowsers.add(close);
+  const unbind = onAbort(request.signal, () => { void close(); });
   const result: StrategyResult = { success: false, statusCode: 0, finalUrl: request.url, headers: {}, body: null,
     timings: { dns: 0, connect: 0, ttfb: 0, download: 0, total: 0 } };
   let page: Page | undefined;
@@ -51,7 +83,7 @@ async function render(request: FetchRequest, options: BrowserOptions, endpoint: 
   let failure: ReturnType<typeof trackDocumentFailure> | undefined;
   try {
     request.signal?.throwIfAborted();
-    const context = await browser.newContext({ serviceWorkers: 'block', acceptDownloads: false });
+    const context = await launched.browser.newContext({ serviceWorkers: 'block', acceptDownloads: false, proxy: launched.proxy });
     const permittedOrigin = new URL(request.url).origin;
     if (options.sessionContext?.cookies.length) await context.addCookies(toBrowserCookies(options.sessionContext.cookies));
     page = await context.newPage();
@@ -130,10 +162,12 @@ async function render(request: FetchRequest, options: BrowserOptions, endpoint: 
   } finally {
     result.timings.total = Date.now() - start;
     failure?.dispose(); document?.dispose();
-    await capture?.close();
-    unbind();
-    await browser.close().catch(() => {});
-    browsers.delete(browser);
+    try { await capture?.close(); }
+    finally {
+      unbind();
+      await close();
+      closeActiveBrowsers.delete(close);
+    }
   }
   return result;
 }

@@ -131,7 +131,7 @@ main{min-width:0;max-width:930px}h1{font-size:42px;line-height:1.15;letter-spaci
 </tbody></table>
 </div></section>
 <section aria-labelledby="strategies-and-proxies" data-section="strategies-and-proxies"><h2 id="strategies-and-proxies">Strategies and proxies<a class="permalink" href="#strategies-and-proxies" aria-label="Link to Strategies and proxies">#</a></h2>
-<p>An explicit strategy runs only that strategy. Proxy variants require a configured route on the executing machine. A browser with a visible window uses the same strategy name with <code>render.headful: true</code>.</p>
+<p>Set <code>strategy</code> to a name from the table to run that strategy directly. Omit the field for automatic selection. Proxy variants require a configured route on the machine executing the request. Strategies marked “visible” open a browser window and require a display. For other Puppeteer and Playwright strategies, set <code>render.headful</code> to <code>true</code> to open a visible window.</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable reference table"><table>
 <thead>
 <tr>
@@ -151,32 +151,70 @@ main{min-width:0;max-width:930px}h1{font-size:42px;line-height:1.15;letter-spaci
 <td>Datacenter</td>
 </tr>
 <tr>
+<td><code>render_fetch</code></td>
+<td>Puppeteer / Chromium</td>
+<td>Direct</td>
+</tr>
+<tr>
+<td><code>render_fetch_dc_proxy</code></td>
+<td>Puppeteer / Chromium</td>
+<td>Datacenter</td>
+</tr>
+<tr>
+<td><code>render_fetch_res_proxy</code></td>
+<td>Puppeteer / Chromium</td>
+<td>Residential</td>
+</tr>
+<tr>
+<td><code>headful_render</code></td>
+<td>Puppeteer / Chromium, visible</td>
+<td>Direct</td>
+</tr>
+<tr>
+<td><code>headful_render_res_proxy</code></td>
+<td>Puppeteer / Chromium, visible</td>
+<td>Residential</td>
+</tr>
+<tr>
+<td><code>scrapling_render_res_proxy</code></td>
+<td>Scrapling DynamicFetcher / Chromium</td>
+<td>Residential</td>
+</tr>
+<tr>
+<td><code>scrapling_headful_res_proxy</code></td>
+<td>Scrapling DynamicFetcher / Chromium, visible</td>
+<td>Residential</td>
+</tr>
+<tr>
 <td><code>playwright_chromium</code></td>
-<td>Chromium</td>
+<td>Playwright / Chromium</td>
 <td>Direct</td>
 </tr>
 <tr>
 <td><code>playwright_chromium_dc_proxy</code></td>
-<td>Chromium</td>
+<td>Playwright / Chromium</td>
 <td>Datacenter</td>
 </tr>
 <tr>
 <td><code>playwright_chromium_res_proxy</code></td>
-<td>Chromium</td>
+<td>Playwright / Chromium</td>
 <td>Residential</td>
 </tr>
 <tr>
 <td><code>playwright_firefox</code></td>
-<td>Firefox</td>
+<td>Playwright / Firefox</td>
 <td>Direct</td>
 </tr>
 <tr>
 <td><code>playwright_firefox_res_proxy</code></td>
-<td>Firefox</td>
+<td>Playwright / Firefox</td>
 <td>Residential</td>
 </tr>
 </tbody></table>
-</div></section>
+</div><p>Puppeteer launches standard Chromium and the action runner connects over the Chrome DevTools Protocol. This gives the Puppeteer strategies the same actions, cookie handling, and network capture as the Playwright strategies.</p>
+<p>Scrapling is optional. Install the dependencies in <code>scripts/scrapling-requirements.txt</code> into a Python virtual environment. On each executing worker, set <code>SCRAPLING_PYTHON</code> to that environment’s Python executable and <code>SCRAPLING_ENABLED=true</code>. Install Chromium with <code>npx playwright install chromium</code>, or set <code>SCRAPLING_EXECUTABLE_PATH</code> to the desired Chromium executable. Configure a residential proxy for the two Scrapling routes. The initial navigation supports GET with no custom headers or request body. A page action can submit a form using POST. Automatic selection skips these adapters for incompatible initial requests.</p>
+<p>If verification blocks a request, the waterfall stops and returns a typed challenge error. See <a href="#errors-and-retry-decisions">Errors and retry decisions</a>.</p>
+</section>
 <section aria-labelledby="examples" data-section="examples"><h2 id="examples">Examples<a class="permalink" href="#examples" aria-label="Link to Examples">#</a></h2>
 <p><strong>Render a page and wait for its heading.</strong></p>
 <div class="code-block"><div class="code-toolbar"><span>json</span><button type="button" class="copy" aria-label="Copy code example">Copy</button></div><pre tabindex="0"><code data-language="json">{

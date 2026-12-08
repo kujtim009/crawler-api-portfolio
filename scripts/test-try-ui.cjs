@@ -52,6 +52,15 @@ function check(name, pass) { results.push({ name, pass }); if (!audit) assert(pa
     check('Apply to Form updates method and strategy and preserves advanced fields', (rebuilt.method || 'GET') === 'GET' && rebuilt.strategy === payload.strategy && rebuilt.session_id === payload.session_id && rebuilt.headers?.['X-Fixture'] === 'retained' && rebuilt.budgets.max_total_latency_ms === 90000);
     const cleared = await page.evaluate(() => { applyJsonToForm({ url: 'https://example.test/' }); return buildFullRequestBody(); });
     check('new imports clear stale strategy and method', !cleared.strategy && (!cleared.method || cleared.method === 'GET'));
+    const forcedNames = await page.locator('#tryStrategy option').evaluateAll(options =>
+      options.map(option => option.value).filter(Boolean));
+    await page.locator('#tryUrl').fill('https://example.test/records');
+    for (const name of forcedNames) {
+      await page.selectOption('#tryStrategy', name);
+      await send();
+      assert.equal(posted.at(-1)?.strategy, name);
+    }
+    check('every strategy selected in the form reaches the fetch endpoint unchanged', forcedNames.length > 0);
     const fill = await page.evaluate(() => { applyJsonToForm({ url: 'https://example.test/', actions: [{ type: 'fill', selector: '#q', value: '' }] }); return buildFullRequestBody().actions[0]; });
     check('empty fill values are preserved for clearing fields', fill.value === '');
     await reset();

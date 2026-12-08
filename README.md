@@ -1,6 +1,6 @@
 # Crawler API
 
-Retrieve HTML through one authenticated endpoint. A caller can start with HTTP, render JavaScript with Chromium or Firefox, or run a sequence of page actions. The dashboard lets you build the same request interactively, import a cURL command, and inspect the result.
+Retrieve HTML through one authenticated endpoint. A caller can start with HTTP, render JavaScript with Chromium or Firefox, or run a sequence of page actions. Plain Puppeteer and Playwright are included with the Node application. Optional Scrapling routes use its standard DynamicFetcher. The dashboard lets you build the same request interactively, import a cURL command, and inspect the result.
 
 This standalone portfolio edition includes the API, worker process, PostgreSQL schema, dashboard, and test suite. It runs locally with credentials you generate. The production deployment history, target-specific integrations, and customized browser engines are outside this edition.
 
@@ -17,7 +17,16 @@ npm run build
 npm start
 ```
 
+The setup script creates a private `.env` from [the configuration template](.env.example). It generates the API key, dashboard password, signing secret, and matching database credentials. The template also lists proxy, worker, and timeout settings. For a manual setup, supply your own values in a copy of that file.
+
 Open [the local dashboard](http://localhost:3000/dashboard) and sign in with the dashboard credentials in the generated `.env`. In **Try It**, enter `https://example.com/`, click **Fetch**, and check that the returned HTML contains the “Example Domain” heading. The [API reference](API.md) documents the request body and available strategies. The running service also serves it at [the local docs page](http://localhost:3000/docs).
+
+For the optional Scrapling routes, create a virtual environment with `python -m venv .venv`. Install the pinned dependencies with that environment’s Python executable:
+
+- On Linux or macOS, run `.venv/bin/python -m pip install -r scripts/scrapling-requirements.txt`.
+- On Windows, run `.venv\\Scripts\\python.exe -m pip install -r scripts/scrapling-requirements.txt`.
+
+In your private `.env`, set `SCRAPLING_PYTHON` to the environment’s Python executable, enable `SCRAPLING_ENABLED=true`, and configure a residential proxy. Restart the process that runs requests. Direct HTTP, Puppeteer and Playwright use the Node installation above.
 
 If you already run PostgreSQL, create a database for this project and set `DATABASE_URL` in `.env` before starting. The application initializes its tables on startup. On Linux, `npx playwright install --with-deps chromium firefox` installs missing browser libraries.
 
@@ -35,6 +44,8 @@ npm run build
 npm test
 npm run docs:test
 ```
+
+The browser suite includes headed Chromium cases. On a Linux host without a desktop session, install Xvfb and run `xvfb-run -a npm test`. Proxy tests use a loopback fixture and require no provider account. With the optional Python environment installed, set `SCRAPLING_ENABLED=true` and `SCRAPLING_PYTHON` to include both Scrapling browser cases in `npm run test:browser`.
 
 The [browser action tests](tests/playwright-actions.test.ts) use a local fixture. They check that a browser posts the expected form values and that advancing to the second page returns a different record. The dashboard, direct API, and worker use the same request format.
 
